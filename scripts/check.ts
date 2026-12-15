@@ -33,6 +33,7 @@ import { APP_SLUG, brandEnv, CONFIG_FILE, currentJobType, LEGACY, legacyJobType,
 import { STORAGE_MOVED_KEY, THEME_SCRIPT } from '../src/lib/theme-script'
 import { toSpeed } from '../src/lib/server/films/voice'
 import { mergeLimits, planAllowance } from '../src/lib/plan'
+import { pickTake, type EngineQuote } from '../src/lib/server/redo'
 import { parseFfmpegVersion } from '../src/lib/server/setup/tools'
 import { progressLine, testScript } from '../src/lib/server/setup/blender'
 import { connectionFrom, mcpCommands } from '../src/lib/server/setup/status'
@@ -431,6 +432,26 @@ assert.equal(estimateCost({ unit: 'plan', base: 0, tiers: [], note: 'Included in
   assert.equal(planAllowance(merged)?.atLimit, true, 'still at the limit after a sparse update')
   assert.equal(mergeLimits(full, { ...full, week: w(60, 900) }).week?.usedPercent, 60, 'a value in the update replaces the old one')
   assert.deepEqual(mergeLimits(null, full), full)
+}
+
+// Redo seconds: a take runs on the service the quote offered, at the price shown, or not at all.
+{
+  const v = (endpoint: string, costs: Record<string, number | null>, extra: Partial<EngineQuote> = {}): EngineQuote => ({
+    id: 'bridge', kind: 'bridge', title: 'Bridge', blurb: '', modelTitle: '', endpoint, available: true, from: 0, to: 4, seconds: 4,
+    resolutions: Object.keys(costs), resolution: '720p', costs, ...extra,
+  })
+  const fal = v('bytedance/seedance-2.5/image-to-video', { '720p': 0.9, '1080p': 2.0 })
+  const or = v('openrouter:bytedance/seedance-2.5', { '720p': 0.8, '1080p': 2.4 })
+  const hf = v('higgsfield:bytedance/seedance-2.5/image-to-video', { '720p': 0.7 }, { available: false, reason: 'Add a Higgsfield key in Settings to use Bridge.' })
+  const all = [fal, or, hf]
+  assert.equal(pickTake(all, { engine: 'bridge', endpoint: fal.endpoint }).endpoint, fal.endpoint, 'the quoted service, even when another is cheaper')
+  assert.throws(() => pickTake(all, { engine: 'bridge', endpoint: 'fal-ai/gone' }), /changed/, 'never quietly another service')
+  assert.equal(pickTake(all, { engine: 'bridge', endpoint: hf.endpoint }).available, false, 'a quoted service that can no longer run it is refused, not swapped')
+  assert.equal(pickTake(all, { engine: 'bridge' }).endpoint, or.endpoint, 'unnamed: the cheapest that can run it')
+  assert.equal(pickTake(all, { engine: 'bridge', resolution: '1080p' }).endpoint, fal.endpoint, 'unnamed: cheapest at the quality asked for')
+  const span = v(fal.endpoint, { '720p': 0.9 }, { available: false, reason: 'Redo at most 30 seconds at a time with Bridge.' })
+  assert.equal(pickTake([hf, span], { engine: 'bridge' }).reason, span.reason, 'none can: the reason about the span, not a key')
+  assert.throws(() => pickTake(all, { engine: 'rework' }), /Choose how/)
 }
 
 // Video sizes: the short side is the quality, both sides even.

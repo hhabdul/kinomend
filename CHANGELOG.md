@@ -2,6 +2,12 @@
 
 Every release of Kinomend, newest first. The app shows the newest entry after it updates.
 
+## 1.1.1
+
+- Redo seconds in the Editor works with a fal or OpenRouter key, not only Higgsfield. Each way of redoing picks the cheapest service you can use, says which one, and runs there at the price shown.
+- On a phone, Undo and Redo stay in reach at the end of the Editor's toolbar while the other tools scroll.
+- With Run on set to Cheapest, a ChatGPT plan at its limit is skipped until it resets, and the studio says where the run goes instead. Your AI routes the same way.
+
 ## 1.1.0
 
 - A new name and logo: Kinomend, a needle whose eye is a play button, threaded with gold. Mend the take, keep the rest.

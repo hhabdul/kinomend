@@ -617,8 +617,11 @@ export function Workspace({ projectId, mode, onBack, onFull, onDock, onClose, on
           <button className="icon-button ed-tool-dup" onClick={() => (selPiece ? duplicatePiece(selPiece) : duplicate(sel))} disabled={(!sel && !selPiece) || !!multi} aria-label={selPiece ? 'Duplicate the selected piece' : 'Duplicate the selected clip'} title="Duplicate (⌘D)"><Icon name="copy" /></button>
           <button className="icon-button" onClick={deleteSelected} disabled={!sel && !selPiece && !selTrack && !selMarker} aria-label={multi ? `Delete the ${multi.length} selected pieces` : selPiece ? 'Delete the selected piece' : selTrack ? 'Delete the selected music' : selMarker ? 'Delete the selected marker' : 'Delete the selected clip'} title="Delete (⌫)"><Icon name="trash" /></button>
           <span className="ed-tools-gap" />
+          {/* Kept in reach: where the tools scroll sideways (a phone), Undo and Redo stay pinned to the right edge. */}
+          <span className="ed-tools-history">
           <button className="icon-button" onClick={undo} disabled={!lastUndo} aria-label={lastUndo ? `Undo ${lower(lastUndo.label)}` : 'Nothing to undo'} title={lastUndo ? `Undo ${lower(lastUndo.label)} (⌘Z)` : 'Nothing to undo'}><Icon name="undo" /></button>
           <button className="icon-button" onClick={redo} disabled={!lastRedo} aria-label={lastRedo ? `Redo ${lower(lastRedo.label)}` : 'Nothing to redo'} title={lastRedo ? `Redo ${lower(lastRedo.label)} (⇧⌘Z)` : 'Nothing to redo'}><Icon name="redo" /></button>
+          </span>
         </div>
 
         <Timeline ref={timeline} project={p} clock={clock} selected={sel?.id ?? null} onSelect={id => { setSelected(id); setComparing(false); if (id !== redoFor) closeRedo() }} onEdit={run} onDraft={setTrimDraft}

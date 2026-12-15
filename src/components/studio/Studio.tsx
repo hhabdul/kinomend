@@ -259,6 +259,10 @@ export function Studio({ mode }: { mode: Mode }) {
     return p === 'higgsfield' ? !!settings?.hasHiggsfield : p === 'openrouter' ? !!settings?.hasOpenRouter : p === 'codex' ? !!settings?.hasCodex : p === 'custom' ? true : !!settings?.hasKey
   }, [settings, offPlan])
 
+  // A run on the plan while it's at its limit fails, so say it before Generate, not after.
+  const allowance = codex?.signedIn ? planAllowance(codex.limits) : null
+  const planAtLimit = !!allowance?.atLimit
+
   /** Pick the service for an endpoint: the person's choice, else the cheapest one they can use. */
   const routeFor = useCallback((base: string, costOf: (e: string) => number | null) => {
     const options = twinsOf(base)
@@ -267,9 +271,11 @@ export function Studio({ mode }: { mode: Mode }) {
     // A service picked before plans only was turned on gives way to the same model in the plan.
     if (want && !offPlan(want)) return want
     const usable = options.filter(hasProvider)
-    const pool = usable.length ? usable : options
+    // The plan at its limit can't run until it's back: Cheapest goes to the next service that can, if there is one.
+    const now = planAtLimit ? usable.filter(o => providerOfId(o) !== 'codex') : usable
+    const pool = now.length ? now : usable.length ? usable : options
     return pool.slice().sort((a, b) => (costOf(a) ?? Infinity) - (costOf(b) ?? Infinity))[0]
-  }, [twinsOf, runOn, hasProvider, offPlan])
+  }, [twinsOf, runOn, hasProvider, offPlan, planAtLimit])
 
   const basePlans = useMemo(() => selected.map(id => {
     const costOf = (e: string) => {
@@ -319,9 +325,12 @@ export function Studio({ mode }: { mode: Mode }) {
   const allOnPlan = plans.length > 0 && plans.every(p => providerOfId(p.endpoint) === 'codex')
   /** With "Use my plans only" on: the chosen models that are charged per run, by name. */
   // Only once the catalog is in: before that a model's plan twin isn't known yet.
-  // A run on the plan while it's at its limit fails, so say it before Generate, not after.
-  const allowance = codex?.signedIn ? planAllowance(codex.limits) : null
   const onPlanAtLimit = allowance?.atLimit && plans.some(p => providerOfId(p.endpoint) === 'codex') ? allowance : null
+  // A model that would run on the plan was moved off it while it's at its limit (by Cheapest, or because the chosen
+  // service doesn't sell it): say why this run is charged.
+  const offPlanForNow = allowance?.atLimit ? plans.filter(p => providerOfId(p.endpoint) !== 'codex' && p.choices.some(c => providerOfId(c.endpoint) === 'codex')
+    && (runOn === 'cheapest' || !p.choices.some(c => providerOfId(c.endpoint) === runOn))) : []
+  const offPlanOn = [...new Set(offPlanForNow.map(p => PROVIDER_LABEL[providerOfId(p.endpoint)]))].join(' and ')
   const notInPlan = byId.size ? plans.filter(p => offPlan(p.endpoint)).map(p => p.title).join(' and ') : ''
   const orPlans = plans.filter(p => providerOfId(p.endpoint) === 'openrouter')
   const orCost = orPlans.length && orPlans.every(p => p.cost != null) ? orPlans.reduce((s, p) => s + (p.cost ?? 0), 0) : null
@@ -642,6 +651,10 @@ export function Studio({ mode }: { mode: Mode }) {
           {settings && !settings.canCreate && <span className="foot-note">{settings.planOnly ? 'Connect your ChatGPT plan to start.' : 'Connect your ChatGPT plan, or add a key in Settings, to start.'} <button className="link" onClick={() => setConnectOpen(true)}>Connect ChatGPT</button></span>}
           {notInPlan && <span className="foot-note warn">{notInPlan} {notInPlan.includes(' and ') ? 'are' : 'is'} charged per run, and you’ve chosen plans only. Pick a model in your plan, or <button className="link" onClick={() => openSettings('spending')}>change that</button>.</span>}
           {onPlanAtLimit && <span className="foot-note warn">Your ChatGPT plan is at its limit{onPlanAtLimit.resetsAt ? ` until ${clock(onPlanAtLimit.resetsAt)}` : ''}, so this won’t run on it before then.{runChoices.length > 1 ? ' Pick another service under More settings, Run on.' : ''}</span>}
+          {/* Charged where it would have been included, so it's a warning; said once when the note above already gives the limit. */}
+          {offPlanForNow.length > 0 && allowance && <span className="foot-note warn">{onPlanAtLimit
+            ? `${offPlanForNow.map(p => p.title).join(' and ')} ${offPlanForNow.length > 1 ? 'run' : 'runs'} on ${offPlanOn} for now, charged per run.`
+            : `Your ChatGPT plan is at its limit${allowance.resetsAt ? ` until ${clock(allowance.resetsAt)}` : ''}, so ${offPlanForNow.length > 1 ? 'these run' : 'this runs'} on ${offPlanOn} for now.`}</span>}
           {allOnPlan && settings && !settings.hasCodex && settings.canCreate &&<span className="foot-note warn">This runs on your ChatGPT plan. <button className="link" onClick={() => setConnectOpen(true)}>Connect ChatGPT</button></span>}
         </div>
       </section>

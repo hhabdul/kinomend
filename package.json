@@ -1,6 +1,6 @@
 {
   "name": "kinomend",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "The creation and editing studio for your AI: watch every piece being made, and change any piece without starting over.",
   "license": "AGPL-3.0-only",
   "private": true,

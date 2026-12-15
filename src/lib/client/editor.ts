@@ -12,13 +12,15 @@ export type ProjectView = { project: Project; undo: HistoryItem[]; redo: History
 
 export type EngineQuote = {
   id: string; kind: 'bridge' | 'rework'; title: string; blurb: string; modelTitle: string
+  /** The service and model it runs on; sent back with the take so it runs there. */
+  endpoint: string
   available: boolean; reason?: string
   /** Seconds into the clip's file it replaces (padded so the joins blend), and the seconds it bills. */
   from: number; to: number; seconds: number
   resolutions: string[]; resolution: string; costs: Record<string, number | null>
 }
 export type Quote = { clipId: string; selection: { from: number; to: number }; stack: string | null; basePrompt: string; engines: EngineQuote[] }
-export type TakeBody = { clipId: string; from?: number; to?: number; engine: string; resolution?: string; change?: string }
+export type TakeBody = { clipId: string; from?: number; to?: number; engine: string; endpoint?: string; resolution?: string; change?: string; maxCost?: number }
 export type ProjectSummary = Pick<Project, 'id' | 'name' | 'updatedAt' | 'createdAt' | 'canvas'> & { length: number; clips: number; poster: string | null; trashedAt?: number }
 export type RenderState = { id: string; projectId: string; version: number; progress: number; state: 'running' | 'done' | 'failed'; job?: Job; error?: string; startedAt: number }
 
