@@ -44,7 +44,7 @@ export const PICKS: Pick[] = [
   { mode: 'image', id: 'xai/grok-imagine-image/v2.0/text-to-image', withImage: 'xai/grok-imagine-image/v2.0/edit', name: 'Grok Imagine 2.0', maker: 'xAI', elo: 1155, badge: 'Best value', blurb: 'Top-4 quality for a fraction of the price.', openrouter: 'x-ai/grok-imagine-image-2.0' },
   { mode: 'image', id: 'openai/gpt-image-2.5/sunburst/text-to-image', withImage: 'openai/gpt-image-2.5/sunburst/edit', name: 'GPT Image 2.5', maker: 'OpenAI', elo: 1197, badge: 'Best quality', blurb: 'The highest-rated image model. Superb text and layout.', price: { usd: 0.21, unit: 'image' }, openrouter: 'openai/gpt-image-2.5-sunburst', codex: 'codex:gpt-image' },
   { mode: 'image', id: 'fal-ai/nano-banana-2', withImage: 'fal-ai/nano-banana-2/edit', name: 'Nano Banana 2', maker: 'Google', elo: 1125, badge: 'Best for edits', blurb: 'Keeps faces and products consistent across shots.', openrouter: 'google/gemini-3.1-flash-image' },
-  { mode: 'image', id: 'meta/muse-image/text-to-image', withImage: 'meta/muse-image/edit', name: 'Muse Image', maker: 'Meta', elo: 1115, blurb: 'Strong quality at about a cent an image.', price: { usd: 0.01, unit: 'image' }, openrouter: 'meta/muse-image' },
+  { mode: 'image', id: 'meta/muse-image/text-to-image', withImage: 'meta/muse-image/edit', name: 'Muse Image', maker: 'Meta', elo: 1115, blurb: 'Strong quality at a very low price.', price: { usd: 0.01, unit: 'image' }, openrouter: 'meta/muse-image' },
   { mode: 'image', id: 'microsoft/mai-image-2.5', withImage: 'microsoft/mai-image-2.5/edit', name: 'MAI Image 2.5', maker: 'Microsoft', elo: 1104, blurb: 'Photoreal people and natural light.', openrouter: 'microsoft/mai-image-2.5' },
   { mode: 'image', id: 'google/nano-banana-2-lite', name: 'Nano Banana 2 Lite', maker: 'Google', elo: 1096, blurb: 'Nano Banana look at half the price.', price: { usd: 0.034, unit: 'image' }, openrouter: 'google/gemini-3.1-flash-lite-image' },
   { mode: 'image', id: 'bytedance/seedream/v5/pro/text-to-image', withImage: 'bytedance/seedream/v5/pro/edit', name: 'Seedream 5 Pro', maker: 'ByteDance', elo: 1081, blurb: 'Rich, cinematic colour up to 4K.', openrouter: 'bytedance-seed/seedream-5-0-pro' },
@@ -52,7 +52,7 @@ export const PICKS: Pick[] = [
   { mode: 'image', id: 'blackforestlabs/flux-3/text-to-image', withImage: 'blackforestlabs/flux-3/edit-image', name: 'FLUX 3', maker: 'Black Forest Labs', blurb: 'Newest FLUX, at launch pricing.', openrouter: 'black-forest-labs/flux-3-image' },
   { mode: 'image', id: 'krea/v2/medium/turbo/text-to-image', name: 'Krea 2 Turbo', maker: 'Krea', elo: 1022, badge: 'Fastest', blurb: 'Quick, stylish drafts.', openrouter: 'krea/krea-2-medium-turbo' },
   { mode: 'image', id: 'ideogram/v4.5', withImage: 'ideogram/v4.5/edit', name: 'Ideogram 4.5', maker: 'Ideogram', elo: 1013, badge: 'Best for text', blurb: 'Posters, logos and type that reads right.' },
-  { mode: 'image', id: 'recraft/v4.1/flash/text-to-image', name: 'Recraft 4.1 Flash', maker: 'Recraft', badge: 'Cheapest', blurb: 'Under a cent. Ideal for exploring ideas.', openrouter: 'recraft/recraft-v4.1-flash' },
+  { mode: 'image', id: 'recraft/v4.1/flash/text-to-image', name: 'Recraft 4.1 Flash', maker: 'Recraft', badge: 'Cheapest', blurb: 'Ideal for exploring ideas.', openrouter: 'recraft/recraft-v4.1-flash' },
 
   // ---------- Video ----------
   { mode: 'video', id: 'minimax/h3-max/text-to-video', withImage: 'minimax/h3-max/image-to-video', name: 'MiniMax H3 Max', maker: 'MiniMax', elo: 1133, badge: 'Best value', blurb: 'Top-5 video with sound, about $0.04 a second.' },
@@ -63,21 +63,21 @@ export const PICKS: Pick[] = [
   { mode: 'video', id: 'fal-ai/kling-video/v3/turbo/pro/text-to-video', withImage: 'fal-ai/kling-video/v3/turbo/pro/image-to-video', name: 'Kling 3 Turbo', maker: 'Kling', elo: 1000, blurb: 'Smooth, physical motion. Multi-prompt shots.' },
   { mode: 'video', id: 'fal-ai/veo3.1/lite', withImage: 'fal-ai/veo3.1/lite/image-to-video', name: 'Veo 3.1 Lite', maker: 'Google', elo: 948, blurb: 'Veo with dialogue and sound, very affordable.', openrouter: 'google/veo-3.1-lite' },
   { mode: 'video', id: 'xai/grok-imagine-video/v1.5/lite/text-to-video', withImage: 'xai/grok-imagine-video/v1.5/lite/image-to-video', name: 'Grok Imagine Video Lite', maker: 'xAI', blurb: 'Fast, cheap 720p clips.', openrouter: 'x-ai/grok-imagine-video-1.5-lite' },
-  { mode: 'video', id: 'minimax/h3-max-turbo/text-to-video', withImage: 'minimax/h3-max-turbo/image-to-video', name: 'MiniMax H3 Max Turbo', maker: 'MiniMax', badge: 'Cheapest', blurb: 'Drafts at about two cents a second.' },
+  { mode: 'video', id: 'minimax/h3-max-turbo/text-to-video', withImage: 'minimax/h3-max-turbo/image-to-video', name: 'MiniMax H3 Max Turbo', maker: 'MiniMax', badge: 'Cheapest', blurb: 'Quick, low-cost drafts.' },
 
   // ---------- Edit: images ----------
   { mode: 'edit', group: 'Edit with words', id: 'fal-ai/nano-banana-2/edit', name: 'Nano Banana 2', maker: 'Google', elo: 1125, badge: 'Best for edits', blurb: 'Change anything while keeping the subject the same.', openrouter: 'google/gemini-3.1-flash-image' },
-  { mode: 'edit', group: 'Edit with words', id: 'xai/grok-imagine-image/v2.0/edit', name: 'Grok Imagine 2.0', maker: 'xAI', badge: 'Best value', blurb: 'High-quality edits from four cents.', openrouter: 'x-ai/grok-imagine-image-2.0' },
+  { mode: 'edit', group: 'Edit with words', id: 'xai/grok-imagine-image/v2.0/edit', name: 'Grok Imagine 2.0', maker: 'xAI', badge: 'Best value', blurb: 'High-quality edits at a low price.', openrouter: 'x-ai/grok-imagine-image-2.0' },
   { mode: 'edit', group: 'Edit with words', id: 'openai/gpt-image-2.5/sunburst/edit', name: 'GPT Image 2.5', maker: 'OpenAI', badge: 'Best quality', blurb: 'Most precise edits, with optional masks.', price: { usd: 0.21, unit: 'image' }, openrouter: 'openai/gpt-image-2.5-sunburst', codex: 'codex:gpt-image/edit' },
   { mode: 'edit', group: 'Edit with words', id: 'blackforestlabs/flux-3/edit-image', name: 'FLUX 3 Edit', maker: 'Black Forest Labs', badge: 'Cheapest', blurb: 'Fast, low-cost edits.', openrouter: 'black-forest-labs/flux-3-image' },
   { mode: 'edit', group: 'Edit with words', id: 'alibaba/qwen-image-3/edit', name: 'Qwen Image 3 Edit', maker: 'Alibaba', blurb: 'Good at changing text inside images.', openrouter: 'qwen/qwen-image-3' },
   { mode: 'edit', group: 'Upscale', id: 'topaz/upscale/image/precision', name: 'Topaz Precision', maker: 'Topaz', blurb: 'Faithful upscaling up to 6×, faces restored.' },
   { mode: 'edit', group: 'Upscale', id: 'topaz/upscale/image/creative', name: 'Topaz Creative', maker: 'Topaz', blurb: 'Adds new detail while it enlarges.' },
   { mode: 'edit', group: 'Expand and cut out', id: 'fal-ai/flux-2-pro/outpaint', name: 'Expand canvas', maker: 'Black Forest Labs', blurb: 'Extend the frame in any direction.' },
-  { mode: 'edit', group: 'Expand and cut out', id: 'fal-ai/ideogram/remove-background', name: 'Remove background', maker: 'Ideogram', badge: 'Cheapest', blurb: 'Clean cut-outs for one cent.' },
+  { mode: 'edit', group: 'Expand and cut out', id: 'fal-ai/ideogram/remove-background', name: 'Remove background', maker: 'Ideogram', badge: 'Cheapest', blurb: 'Clean cut-outs in seconds.' },
 
   // ---------- Edit: videos ----------
-  { mode: 'edit', group: 'Video', id: 'blackforestlabs/flux-3/edit-video', name: 'Edit video with words', maker: 'Black Forest Labs', badge: 'Best value', blurb: 'Restyle or change a clip from three cents a second.' },
+  { mode: 'edit', group: 'Video', id: 'blackforestlabs/flux-3/edit-video', name: 'Edit video with words', maker: 'Black Forest Labs', badge: 'Best value', blurb: 'Restyle or change a clip.' },
   { mode: 'edit', group: 'Video', id: 'minimax/h3-max-turbo/extend-video', name: 'Extend video', maker: 'MiniMax', blurb: 'Continue a clip seamlessly.' },
   { mode: 'edit', group: 'Video', id: 'topaz/upscale/video/precision', name: 'Upscale video', maker: 'Topaz', blurb: 'Sharper, cleaner, up to 4K.', price: { usd: 0.01, unit: 'second' } },
   { mode: 'edit', group: 'Video', id: 'veed/lipsync/v2', name: 'Lip sync', maker: 'VEED', blurb: 'Make anyone in a video say your audio.' },
@@ -86,7 +86,7 @@ export const PICKS: Pick[] = [
 
   // ---------- Audio ----------
   { mode: 'audio', group: 'Voice', id: 'elevenlabs/tts/eleven-v4', name: 'ElevenLabs v4', maker: 'ElevenLabs', badge: 'Best quality', blurb: 'The most natural voices.', price: { usd: 0.1, unit: 'kchars' } },
-  { mode: 'audio', group: 'Voice', id: 'fal-ai/inworld-tts', name: 'Inworld TTS', maker: 'Inworld', badge: 'Cheapest', blurb: 'Good voices for a cent per 1,000 characters.' },
+  { mode: 'audio', group: 'Voice', id: 'fal-ai/inworld-tts', name: 'Inworld TTS', maker: 'Inworld', badge: 'Cheapest', blurb: 'Good voices at a low price.' },
   { mode: 'audio', group: 'Music', id: 'elevenlabs/music/v2.5', name: 'ElevenLabs Music', maker: 'ElevenLabs', badge: 'Best quality', blurb: 'Full songs with vocals.' },
   { mode: 'audio', group: 'Music', id: 'sonilo/v1.1/text-to-music', name: 'Sonilo Music', maker: 'Sonilo', badge: 'Cheapest', blurb: 'Instrumental beds and scores.' },
   { mode: 'audio', group: 'Talking photo', id: 'minimax/h3-max/lip-sync/image-to-video', name: 'Talking photo', maker: 'MiniMax', badge: 'Best value', blurb: 'A photo plus a voice becomes a speaking video.' },
@@ -128,7 +128,10 @@ export function sameModelOn(id: string, mode: Mode, withImage: boolean): string[
   }
   const pick = PICKS.find(x => x.openrouter && (x.id === fal || x.withImage === fal))
   const or = pick ? `openrouter:${pick.openrouter}${mode === 'edit' ? '/edit' : ''}` : undefined
-  const plan = PICKS.find(x => x.codex && (x.id === fal || x.withImage === fal))?.codex
+  // The plan's model for this studio: an Image pick lists the edit endpoint as its withImage, so the Edit studio's own
+  // pick has to win there, or the Edit studio offers the Image studio's plan model as a second ChatGPT.
+  const plans = PICKS.filter(x => x.codex && (x.id === fal || x.withImage === fal))
+  const plan = (plans.find(x => (x.mode === 'edit') === (mode === 'edit')) ?? plans[0])?.codex
   return [id, ...[fal, `higgsfield:${fal}`, or, plan].filter((x): x is string => !!x && x !== id)]
 }
 

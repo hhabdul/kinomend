@@ -25,7 +25,7 @@ export function EditorView() {
         onOpen={next => router.push(`/editor?p=${next}`)}
         onDock={() => {
           let from = '/video'
-          try { from = sessionStorage.getItem('takeone.editor.from') || from } catch { /* private mode */ }
+          try { from = sessionStorage.getItem('kinomend.editor.from') || from } catch { /* private mode */ }
           if (canDock()) setDock(id)
           router.push(from)
         }}
@@ -131,7 +131,7 @@ function ProjectList() {
         </details>
       )}
 
-      {picking && <AddMediaDialog onClose={() => setPicking(false)} onPick={ref => create([ref])} />}
+      {picking && <AddMediaDialog first where="lane" onClose={() => setPicking(false)} onPick={ref => create([ref])} />}
       {deleting && (
         <Dialog title={`Delete ${deleting.name}?`} onClose={() => setDeleting(null)}>
           <p>The project and its history go for good. The videos it used stay in your library.</p>

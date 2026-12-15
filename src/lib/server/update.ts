@@ -4,12 +4,13 @@ import { existsSync } from 'node:fs'
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
+import { brandEnv, CONFIG_FILE, LEGACY, legacyJobType } from '../brand'
 import { changelogSection, compareVersions, latestTag } from '../update/versions'
 import { findProgram, OS_NAME, searchDirs, startProgram } from './platform'
 import { appVersion } from './setup/status'
 import { progressLine } from './setup/blender'
 import { studioIdle } from './setup/tools'
-import { getSettings } from './store'
+import { getSettings, update } from './store'
 import type { AppUpdate } from '@/lib/types'
 
 const run = promisify(execFile)
@@ -23,12 +24,13 @@ type State = Pick<AppUpdate, 'latest' | 'notes' | 'state' | 'step' | 'error' | '
   /** Which step the error came from: a new check replaces a check error, but not an unread preparation error. */
   errorFrom?: 'check' | 'prepare'
 }
-const g = globalThis as unknown as { __takeOneUpdate?: State }
-const state: State = g.__takeOneUpdate ??= { latest: null, notes: null, state: 'idle', preparing: false }
+const g = globalThis as unknown as { __kinomendUpdate?: State }
+const state: State = g.__kinomendUpdate ??= { latest: null, notes: null, state: 'idle', preparing: false }
 
 /** The folder an installed copy lives in (it holds its start script, app/ and data/), or null when running from source. */
 export function installHome(): string | null {
-  const home = process.env.TAKEONE_HOME
+  // KINOMEND_HOME, or the older name's variable, which an older start script sets (it runs the first start after an update).
+  const home = brandEnv('HOME')
   const runner = OS_NAME === 'windows' ? 'run.ps1' : 'run.sh'
   return home && existsSync(path.join(home, runner)) && existsSync(path.join(home, 'app', 'package.json')) ? home : null
 }
@@ -36,17 +38,19 @@ export function installHome(): string | null {
 type Install = { url: string; apps: string }
 /** Where the installer put things (the port and the Applications folder); without it, the app window can't be rebuilt. */
 async function installConfig(home: string): Promise<Install> {
+  // kinomend.json, or the older settings file (LEGACY.config) in installs made by older versions.
+  const name = existsSync(path.join(home, CONFIG_FILE)) || !existsSync(path.join(home, LEGACY.config)) ? CONFIG_FILE : LEGACY.config
   try {
-    const c = JSON.parse(await readFile(path.join(home, 'takeone.json'), 'utf8')) as Partial<Install>
+    const c = JSON.parse(await readFile(path.join(home, name), 'utf8')) as Partial<Install>
     if (typeof c.url !== 'string' || typeof c.apps !== 'string') throw new Error('it is missing the url or apps folder')
     return { url: c.url, apps: c.apps }
   } catch (e) {
-    console.error('[update] couldn’t read takeone.json:', e)
-    throw new Error(`Couldn’t read takeone.json (${(e as Error).message}). Run the installer again to repair it.`)
+    console.error(`[update] couldn’t read ${name}:`, e)
+    throw new Error(`Couldn’t read ${name} (${(e as Error).message}). Run the installer again to repair it.`)
   }
 }
 
-/** A version Take One stepped away from, as run.sh records it: "<version> stopped" or "<version> back". */
+/** A version Kinomend stepped away from, as run.sh records it: "<version> stopped" or "<version> back". */
 async function skippedVersion(home: string): Promise<AppUpdate['skipped']> {
   const [version, why] = (await readFile(path.join(home, '.failed-version'), 'utf8').catch(() => '')).trim().split(/\s+/)
   return version ? { version, why: why === 'back' ? 'back' : 'stopped' } : null
@@ -189,7 +193,7 @@ export function step(command: string, args: string[], cwd: string, timeoutMs: nu
 
 /**
  * Prepares the newest release beside the running one (app-next): download, install its packages, build it.
- * Nothing changes for the running studio; the update takes over the next time Take One starts.
+ * Nothing changes for the running studio; the update takes over the next time Kinomend starts.
  */
 export async function prepareUpdate(): Promise<AppUpdate> {
   const home = installHome()
@@ -199,7 +203,7 @@ export async function prepareUpdate(): Promise<AppUpdate> {
   let status: AppUpdate
   try { status = await checkForUpdate(false) } finally { state.claimed = false }
   if (state.preparing) return updateStatus()
-  if (!status.latest) throw new Error('Take One is up to date.')
+  if (!status.latest) throw new Error('Kinomend is up to date.')
   const version = status.latest
   const app = path.join(home, 'app'), next = path.join(home, 'app-next')
   const node = process.execPath
@@ -245,12 +249,28 @@ export async function prepareUpdate(): Promise<AppUpdate> {
 }
 
 /**
- * On a Mac the app window comes from the new version too, rebuilt only if it changed (a failed rebuild keeps the old
- * app). Elsewhere the window opener lives in the new version and needs nothing here. The start scripts aren't touched
- * here either: they put the running version's copies in place when an update takes over.
+ * What the Mac app is built from in one version folder (its code, the scripts that build it and its icon), joined; a
+ * missing file reads as empty, so it counts as changed. The paths are written out so the build traces only these.
+ */
+async function macAppSources(folder: string): Promise<string> {
+  const read = (file: string) => readFile(file, 'utf8').catch(() => '')
+  const parts = await Promise.all([
+    read(path.join(folder, 'native/app.swift')),
+    read(path.join(folder, 'scripts/mac/build-app.sh')),
+    read(path.join(folder, 'scripts/mac/icon.mjs')),
+    read(path.join(folder, 'assets/brand/kinomend-icon.svg')),
+    read(path.join(folder, 'assets/brand/kinomend-icon-small.svg')),
+  ])
+  return parts.join('\0')
+}
+
+/**
+ * On a Mac the app window comes from the new version too, rebuilt only if its code, build script or icon changed (a
+ * failed rebuild keeps the old app). Elsewhere the window opener lives in the new version and needs nothing here. The
+ * start scripts aren't touched here either: they put the running version's copies in place when an update takes over.
  */
 async function refreshMacApp(home: string, next: string, version: string, env: NodeJS.ProcessEnv) {
-  const [newApp, oldApp] = await Promise.all([readFile(path.join(next, 'native/app.swift'), 'utf8'), readFile(path.join(home, 'app', 'native/app.swift'), 'utf8').catch(() => '')])
+  const [newApp, oldApp] = await Promise.all([macAppSources(next), macAppSources(path.join(home, 'app'))])
   if (newApp !== oldApp) {
     const { url, apps } = await installConfig(home)
     state.step = 'Updating the app window'
@@ -258,13 +278,20 @@ async function refreshMacApp(home: string, next: string, version: string, env: N
   }
 }
 
-/** Restarts Take One so a prepared update takes over (launchd starts it again within a few seconds). */
+/** Restarts Kinomend so a prepared update takes over (launchd starts it again within a few seconds). */
 export async function restartForUpdate(): Promise<void> {
   const home = installHome()
   if (!home || !existsSync(path.join(home, 'app-next', '.ready'))) throw new Error('No update is ready yet.')
   if (!(await studioIdle())) throw new Error('Something is being made, or Blender or ffmpeg is updating. Restart when it finishes.')
   console.log('[update] restarting so the update takes over')
   setTimeout(() => process.exit(0), 400).unref?.()
+}
+
+/** Writes the library's entry types the way versions before the rename read them. */
+export async function renameJobsForOlder(): Promise<void> {
+  await update<{ endpoint?: unknown }[]>('jobs.json', [], jobs => {
+    for (const j of jobs) if (typeof j.endpoint === 'string') j.endpoint = legacyJobType(j.endpoint)
+  })
 }
 
 /** Returns to the version before this one, on the next start (now). */
@@ -274,6 +301,8 @@ export async function goBack(): Promise<void> {
   if (!home || !prev || compareVersions(prev, appVersion()) >= 0) throw new Error('There is no earlier version to go back to.')
   if (!(await studioIdle())) throw new Error('Something is being made, or Blender or ffmpeg is updating. Try again when it finishes.')
   await rm(path.join(home, 'app-next'), { recursive: true, force: true })
+  // A version from before the rename knows the studio's own library entries only by their older types.
+  if (compareVersions(prev, LEGACY.renamedIn) < 0) await renameJobsForOlder()
   await writeFile(path.join(home, '.rollback'), '')
   console.log('[update] restarting to go back to the version before')
   setTimeout(() => process.exit(0), 400).unref?.()

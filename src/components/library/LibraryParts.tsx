@@ -48,7 +48,7 @@ function Cover({ job }: { job: Job }) {
 export function SetCard({ set, onOpen }: { set: LibrarySet; onOpen: () => void }) {
   const { setViewer } = useApp()
   const count = setCount(set)
-  const label = set.cover.endpoint === 'take-one/action-shot' ? 'Action shot' : set.cover.endpoint === 'take-one/long-video' ? 'Film' : KIND_LABEL[set.kind]
+  const label = set.cover.endpoint === 'kinomend/action-shot' ? 'Action shot' : set.cover.endpoint === 'kinomend/long-video' ? 'Film' : KIND_LABEL[set.kind]
   const single = set.items.length === 1 && set.cover.status === 'done' && set.cover.outputs.length > 0
   return (
     <article className={`set-card${set.items.length > 2 ? ' deep' : set.items.length > 1 ? ' stacked' : ''}`}>

@@ -9,9 +9,10 @@ export type AddWhere = 'top' | 'lane'
 
 /**
  * Pick a video or image from the library: on top as a piece you can move anywhere, or into the main
- * video lane. `replacing` names a piece whose file is being swapped (then there's no choice of where).
+ * video lane. `replacing` names a piece whose file is being swapped, and `first` starts a new project with it in the
+ * main video; neither has a choice of where.
  */
-export function AddMediaDialog({ onClose, onPick, where: initial = 'top', replacing }: { onClose: () => void; onPick: (ref: string, where: AddWhere) => void; where?: AddWhere; replacing?: string }) {
+export function AddMediaDialog({ onClose, onPick, where: initial = 'top', replacing, first = false }: { onClose: () => void; onPick: (ref: string, where: AddWhere) => void; where?: AddWhere; replacing?: string; first?: boolean }) {
   const { jobs } = useApp()
   const [kind, setKind] = useState<'video' | 'image'>('video')
   const [where, setWhere] = useState<AddWhere>(initial)
@@ -24,8 +25,8 @@ export function AddMediaDialog({ onClose, onPick, where: initial = 'top', replac
   const counts = { video: all.filter(x => x.kind === 'video').length, image: all.filter(x => x.kind === 'image').length }
   const items = all.filter(x => x.kind === kind)
   return (
-    <Dialog title={replacing ? `Replace ${replacing}` : 'Add'} onClose={onClose} className="wide">
-      {!replacing && (
+    <Dialog title={replacing ? `Replace ${replacing}` : first ? 'Start with a video or picture' : 'Add'} onClose={onClose} className="wide">
+      {!replacing && !first && (
         <div className="ed-where" role="radiogroup" aria-label="Where it goes">
           <button role="radio" aria-checked={where === 'top'} onClick={() => setWhere('top')}>
             <strong>On top, anywhere</strong><span className="tiny faint">A piece you can move, resize, turn and animate over everything.</span>

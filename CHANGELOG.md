@@ -1,11 +1,18 @@
 # Changelog
 
-Every release of Take One, newest first. The app shows the newest entry after it updates.
+Every release of Kinomend, newest first. The app shows the newest entry after it updates.
+
+## 1.1.0
+
+- A new name and logo: Kinomend, a needle whose eye is a play button, threaded with gold. Mend the take, keep the rest.
+- Updating keeps everything where it was: your library, settings, keys, plan sign-ins and the connection to your AI. On a Mac the app becomes Kinomend.app; if you kept the old app in the Dock, add Kinomend there instead.
+- On Windows and Linux, run the installer again whenever you like to give the Start menu or apps menu entry the new name and icon. Until then the old entry keeps working.
+- Your AI runs the studio: connecting Claude Code, Codex or another MCP app is now the recommended way to use it. Connections you already made keep working; new ones are named kinomend.
 
 ## 1.0.0
 
-- Take One is a real Mac app now: one line installs it, it lives in Applications, and it keeps itself running.
-- Updates get ready in the background and take over the next time Take One starts. If a new version misbehaves, it steps back to the one before by itself.
+- Kinomend is a real Mac app now: one line installs it, it lives in Applications, and it keeps itself running.
+- Updates get ready in the background and take over the next time Kinomend starts. If a new version misbehaves, it steps back to the one before by itself.
 - The library sorts itself into sets: every take of an idea in one stack, films and action shots with their behind-the-scenes pieces, and runs that didn't finish in their own tray.
 - Collections: keep a project's pictures and videos together, like folders.
 - Blender setup in a few presses. It's optional, and well worth it for action shots.

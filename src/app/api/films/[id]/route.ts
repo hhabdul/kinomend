@@ -13,19 +13,19 @@ type Ctx = RouteContext<'/api/films/[id]'>
 const money = (n: number) => `$${n.toFixed(2)}`
 
 /**
- * A film with paid steps doesn't start (or carry on) while Take One is set to use plans only: steps chosen in the
+ * A film with paid steps doesn't start (or carry on) while Kinomend is set to use plans only: steps chosen in the
  * brief, and any still-to-make work that would be charged (a shot switched to real motion, or pictures while
  * ChatGPT isn't connected).
  */
 async function paidRefusal(f: FilmWithShots): Promise<Response | null> {
   if (!(await planOnly())) return null
   const paid = paidSteps(f.brief)
-  if (paid.length) return bad(`This film was planned with ${inWords(paid)}, which ${paid.length > 1 ? 'are' : 'is'} charged per run, and Take One is set to use your plans only. Turn that off in Settings to make it, or start a new film included in your plan.`, 403)
+  if (paid.length) return bad(`This film was planned with ${inWords(paid)}, which ${paid.length > 1 ? 'are' : 'is'} charged per run, and Kinomend is set to use your plans only. Turn that off in Settings to make it, or start a new film included in your plan.`, 403)
   const left = f.shots.filter(s => s.status !== 'ready')
   // A plan film's moving shots are 3D scenes made on this computer: only paid clips count here.
   const motion = chargedMotion(f.brief, f.shots).length > 0
   const stills = (left.some(s => !s.keyframe && motionBy(f.brief, s) !== '3d') || f.characters.some(c => c.status !== 'ready')) && !(await onPlan())
-  if (motion || stills) return bad('Part of this film is now charged per run (a shot set to real motion, or pictures while your ChatGPT plan isn’t connected), and Take One is set to use your plans only. Change those shots, connect ChatGPT, or turn off plans only in Settings.', 403)
+  if (motion || stills) return bad('Part of this film is now charged per run (a shot set to real motion, or pictures while your ChatGPT plan isn’t connected), and Kinomend is set to use your plans only. Change those shots, connect ChatGPT, or turn off plans only in Settings.', 403)
   return null
 }
 

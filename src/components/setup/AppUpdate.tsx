@@ -5,9 +5,9 @@ import type { AppUpdate } from '@/lib/types'
 import { useApp } from '../AppState'
 import { BrandMark } from '../Icon'
 
-const SEEN = 'takeone.version'
+const SEEN = 'kinomend.version'
 /** The version a restart is meant to bring, so the page can say if it didn't. */
-const EXPECT = 'takeone.expect'
+const EXPECT = 'kinomend.expect'
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k) } catch { return null } },
   set: (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v) } catch { /* private window: nothing to remember */ } },
@@ -15,7 +15,7 @@ const store = {
 const busy = (u: AppUpdate | null) => !!u && (u.state === 'checking' || u.state === 'downloading' || u.state === 'installing' || u.state === 'building')
 const STEP: Partial<Record<AppUpdate['state'], string>> = { checking: 'Checking', downloading: 'Downloading', installing: 'Installing', building: 'Building' }
 
-/** Waits for Take One to come back after a restart, then reloads the page. False if it hasn't come back in two minutes. */
+/** Waits for Kinomend to come back after a restart, then reloads the page. False if it hasn't come back in two minutes. */
 async function reloadWhenBack(): Promise<boolean> {
   await new Promise(r => setTimeout(r, 2500))
   for (let i = 0; i < 120; i++) {
@@ -25,7 +25,7 @@ async function reloadWhenBack(): Promise<boolean> {
   return false
 }
 
-/** Take One's own version in Settings: up to date, an update being prepared, ready to take over, or a way back. */
+/** Kinomend's own version in Settings: up to date, an update being prepared, ready to take over, or a way back. */
 export function AppUpdateRow() {
   const { toast } = useApp()
   const [u, setU] = useState<AppUpdate | null>(null)
@@ -43,7 +43,7 @@ export function AppUpdateRow() {
       setU(x); setError(null)
       // After a restart: say so if the version it was meant to bring didn't arrive.
       const expected = store.get(EXPECT)
-      if (expected) { store.set(EXPECT, null); if (expected !== x.current) setError(`Take One restarted, but version ${expected} didn’t take over. It’s still on ${x.current}.`) }
+      if (expected) { store.set(EXPECT, null); if (expected !== x.current) setError(`Kinomend restarted, but version ${expected} didn’t take over. It’s still on ${x.current}.`) }
     }, e => { if (alive) setError((e as Error).message) })
     void read()
     const timer = preparing ? setInterval(() => { void read() }, 2000) : undefined
@@ -62,7 +62,7 @@ export function AppUpdateRow() {
       setRestarting(true)
       if (!(await reloadWhenBack())) {
         setRestarting(false)
-        setError('Take One hasn’t come back yet. Wait a moment and reload this page; if it stays away, its log is in your Take One logs folder.')
+        setError('Kinomend hasn’t come back yet. Wait a moment and reload this page; if it stays away, its log is in your Kinomend logs folder.')
       }
     } catch (e) { setError((e as Error).message) }
   }
@@ -78,8 +78,8 @@ export function AppUpdateRow() {
     : restarting ? 'Restarting. This page comes back by itself.'
     : !u.installed ? 'Running from source. Update it with git pull.'
     : preparing ? (u.latest ? `Getting ${u.latest} ready. Keep working; it takes a few minutes.` : `${STEP[u.state]}…`)
-    : u.state === 'ready' ? `${u.latest} is ready. It takes over the next time Take One starts.`
-    : skipped?.why === 'stopped' ? `Version ${skipped.version} kept stopping, so Take One went back to ${u.current}. It won’t install by itself.`
+    : u.state === 'ready' ? `${u.latest} is ready. It takes over the next time Kinomend starts.`
+    : skipped?.why === 'stopped' ? `Version ${skipped.version} kept stopping, so Kinomend went back to ${u.current}. It won’t install by itself.`
     : skipped ? `You went back from version ${skipped.version}. It won’t install by itself.`
     : u.latest ? `Version ${u.latest} is out.`
     : u.state === 'error' ? 'Couldn’t check for updates.'
@@ -91,7 +91,7 @@ export function AppUpdateRow() {
         <div className="plan-main">
           <span className="plan-mark brand" aria-hidden="true"><BrandMark /></span>
           <span className="plan-text">
-            <strong>Take One<span className="faint tool-version"> {u?.current}</span></strong>
+            <strong>Kinomend<span className="faint tool-version"> {u?.current}</span></strong>
             <span className="plan-sub">{sub}</span>
           </span>
           <span className="plan-action">
@@ -106,7 +106,7 @@ export function AppUpdateRow() {
         {(notes || u?.previous) && !restarting && (
           <div className="update-more">
             {notes && <button className="link" aria-expanded={notesOpen} onClick={() => setNotesOpen(o => !o)}>{u?.latest ? `What’s new in ${u.latest}` : 'What’s new in this version'}</button>}
-            {u?.previous && !preparing && <button className="link" onClick={() => { if (window.confirm(`Go back to version ${u.previous}? Take One restarts, and your library stays as it is.`)) void restart('back') }}>Go back to {u.previous}</button>}
+            {u?.previous && !preparing && <button className="link" onClick={() => { if (window.confirm(`Go back to version ${u.previous}? Kinomend restarts, and your library stays as it is.`)) void restart('back') }}>Go back to {u.previous}</button>}
           </div>
         )}
         {notesOpen && notes && <div className="update-notes">{notes.split('\n').filter(l => l.trim()).map((l, i) => <p key={i}>{l.replace(/^[-*]\s+/, '')}</p>)}</div>}
@@ -114,7 +114,7 @@ export function AppUpdateRow() {
       </li>
       {u?.installed && (
         <li className="setting-line mac-auto">
-          <span className="text"><strong>Get updates ready by themselves</strong><span className="help">New versions download and build in the background, then take over the next time Take One starts.</span></span>
+          <span className="text"><strong>Get updates ready by themselves</strong><span className="help">New versions download and build in the background, then take over the next time Kinomend starts.</span></span>
           <button className="switch" role="switch" aria-checked={u.auto} aria-label="Get updates ready by themselves" disabled={savingAuto} onClick={() => setAuto(!u.auto)} />
         </li>
       )}
@@ -131,9 +131,9 @@ export function UpdateChip() {
     const seen = store.get(SEEN)
     if (seen && seen !== x.current) {
       if (x.skipped?.why === 'stopped' && x.skipped.version === seen) {
-        toast({ text: `Version ${seen} kept stopping, so Take One went back to ${x.current}.`, tone: 'error', action: { label: 'Details', run: () => openSettings('mac') } })
+        toast({ text: `Version ${seen} kept stopping, so Kinomend went back to ${x.current}.`, tone: 'error', action: { label: 'Details', run: () => openSettings('mac') } })
       } else if (x.skipped?.why !== 'back') {
-        toast({ text: `Take One is now version ${x.current}.`, action: x.currentNotes ? { label: 'What’s new', run: () => openSettings('mac') } : undefined })
+        toast({ text: `Kinomend is now version ${x.current}.`, action: x.currentNotes ? { label: 'What’s new', run: () => openSettings('mac') } : undefined })
       }
     }
     store.set(SEEN, x.current)

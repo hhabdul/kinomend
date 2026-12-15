@@ -19,7 +19,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 API = 'https://api.polyhaven.com'
-UA = 'take-one-asset-fetcher/1.0'
+UA = 'kinomend-asset-fetcher/1.0'
 
 # kind:id -> (name the scene uses, resolution)
 DEFAULT = {

@@ -27,7 +27,7 @@ export function EditorDock() {
         key={dock}
         projectId={dock}
         mode="dock"
-        onFull={() => { try { sessionStorage.setItem('takeone.editor.from', pathname) } catch { /* private mode */ } setDock(null); router.push(`/editor?p=${dock}`) }}
+        onFull={() => { try { sessionStorage.setItem('kinomend.editor.from', pathname) } catch { /* private mode */ } setDock(null); router.push(`/editor?p=${dock}`) }}
         onClose={() => setDock(null)}
         onOpen={next => setDock(next)}
       />

@@ -10,7 +10,7 @@ const SYSTEM: Record<string, string> = {
 
 /**
  * Polishes the prompt. The ChatGPT plan writes it when connected (nothing charged per run); otherwise a small
- * paid model does (a fraction of a cent), unless Take One is set to use plans only.
+ * paid model does (a fraction of a cent), unless Kinomend is set to use plans only.
  */
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { prompt?: string; mode?: string } | null

@@ -1,5 +1,5 @@
 /**
- * Take One for Claude: an MCP server that lets Claude run the studio end to end.
+ * Kinomend for Claude: an MCP server that lets Claude run the studio end to end.
  *
  * Claude can browse every model with live prices (fal, Higgsfield and OpenRouter), read each model's
  * exact settings, estimate cost, generate images, video and audio, look at the results
@@ -34,22 +34,38 @@ import { PROVIDER_LABEL, providerOfId, sameModelOn } from '../src/lib/featured'
 import { ACTIONS, drawnBy, stageLabel, type MotionAbilities, type PublicActionShot } from '../src/lib/motion'
 import { STUDIO_PATH } from '../src/lib/studio-paths'
 import type { BlenderSetup } from '../src/lib/types'
-import { OS_NAME, startDetached, startServiceCommand } from '../src/lib/server/platform'
+import { OS_NAME, startDetached, startServiceCommands } from '../src/lib/server/platform'
+import { APP_NAME, APP_SLUG, brandEnv, CONFIG_FILE, LEGACY } from '../src/lib/brand'
 
 const run = promisify(execFile)
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // The Blender Skills pack is found from here, not from whatever folder the AI client started this server in.
-process.env.TAKEONE_ROOT ??= ROOT
-/** An installed copy (from install.sh) keeps its address and data folder in takeone.json, beside the app. */
+process.env.KINOMEND_ROOT ??= ROOT
+/**
+ * An installed copy (from install.sh) keeps its address and data folder in kinomend.json beside the app, or in the
+ * older settings file (LEGACY.config) for installs made by older versions.
+ */
 const INSTALL = ((): { url?: string; data?: string } => {
-  try { return JSON.parse(readFileSync(path.join(ROOT, '..', 'takeone.json'), 'utf8')) as { url?: string; data?: string } } catch { return {} }
+  for (const name of [CONFIG_FILE, LEGACY.config]) {
+    const file = path.join(ROOT, '..', name)
+    let text: string
+    try { text = readFileSync(file, 'utf8') } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') continue
+      throw new Error(`Couldn't read ${file}: ${(e as Error).message}. Run the installer again to repair it.`)
+    }
+    // A broken settings file must not quietly point the AI at another library.
+    try { return JSON.parse(text) as { url?: string; data?: string } } catch (e) {
+      throw new Error(`${file} isn't valid JSON (${(e as Error).message}). Run the installer again to repair it.`)
+    }
+  }
+  return {}
 })()
 const STUDIO = (process.env.STUDIO_URL ?? INSTALL.url ?? 'http://127.0.0.1:3777').replace(/\/$/, '')
 const DATA = process.env.STUDIO_DATA_DIR ?? INSTALL.data ?? path.join(ROOT, 'data')
 const MEDIA = path.join(DATA, 'media')
-const DEFAULT_MAX_COST = Number(process.env.TAKEONE_MAX_COST_USD ?? 3)
-/** Who is driving: Claude, or the Codex Director chat inside the studio (which sets TAKEONE_SOURCE=codex). */
-const SOURCE: 'claude' | 'codex' = process.env.TAKEONE_SOURCE === 'codex' ? 'codex' : 'claude'
+const DEFAULT_MAX_COST = Number(brandEnv('MAX_COST_USD') ?? 3)
+/** Who is driving: Claude, or the Codex Director chat inside the studio (which sets KINOMEND_SOURCE=codex). */
+const SOURCE: 'claude' | 'codex' = brandEnv('SOURCE') === 'codex' ? 'codex' : 'claude'
 
 // ---------------------------------------------------------------- studio access
 
@@ -69,18 +85,27 @@ async function ensureStudio() {
   const up = async () => { try { return (await fetch(`${STUDIO}/api/settings`, { signal: AbortSignal.timeout(4000) })).ok } catch { return false } }
   if (await up()) return
   starting ??= (async () => {
-    // An installed Take One is kept running by the system (launchd, systemd or a logon task): ask it to start now.
+    // An installed Kinomend is kept running by the system (launchd, systemd or a logon task): ask it to start now.
     // A source copy with the Mac login item starts that; otherwise it starts the way `npm run dev` does.
-    const service = INSTALL.url ? startServiceCommand()
-      : OS_NAME === 'mac' && existsSync(path.join(os.homedir(), 'Library', 'LaunchAgents', 'com.takeone.studio.plist'))
-        ? ['launchctl', ['kickstart', `gui/${process.getuid?.() ?? 501}/com.takeone.studio`]] as const : null
-    if (service) await run(service[0], [...service[1]]).catch(e => console.error('[mcp] couldn’t ask the system to start the studio:', (e as Error).message))
-    else startDetached('npm', ['run', 'dev'], { cwd: ROOT, env: { ...process.env } })
+    // (The service has the current name, or the older one on installs made by older versions: the first that starts wins.)
+    const loginItem = [`com.${APP_SLUG}.studio`, LEGACY.sourceService].find(l => existsSync(path.join(os.homedir(), 'Library', 'LaunchAgents', `${l}.plist`)))
+    const services: (readonly [string, string[]])[] = INSTALL.url ? startServiceCommands()
+      : OS_NAME === 'mac' && loginItem ? [['launchctl', ['kickstart', `gui/${process.getuid?.() ?? 501}/${loginItem}`]] as const] : []
+    let asked = false
+    const failures: string[] = []
+    for (const [file, args] of services) {
+      try { await run(file, args, { timeout: 10_000 }); asked = true; break } catch (e) { failures.push(`${file} ${args.join(' ')}: ${(e as Error).message.trim()}`) }
+    }
+    // Only one of the names exists on a given install, so a miss is expected; say so only when none started.
+    if (!services.length) startDetached('npm', ['run', 'dev'], { cwd: ROOT, env: { ...process.env } })
+    else if (!asked) console.error(`[mcp] couldn’t ask the system to start the studio; waiting in case it starts by itself.\n${failures.join('\n')}`)
     for (let i = 0; i < 90; i++) {
       await new Promise(r => setTimeout(r, 1000))
       if (await up()) return
     }
-    throw new Error(`The studio didn't start. Run "npm run dev" in ${ROOT} and try again.`)
+    throw new Error(INSTALL.url
+      ? `The studio didn't start. Open ${APP_NAME} once to start it, or run its installer again to repair it.${failures.length ? ` (${failures.at(-1)})` : ''}`
+      : `The studio didn't start. Run "npm run dev" in ${ROOT} and try again.`)
   })().finally(() => { starting = null })
   await starting
 }
@@ -175,7 +200,7 @@ function localPath(url: string) {
 // ---------------------------------------------------------------- seeing results
 
 type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
-const tmp = () => path.join(os.tmpdir(), `takeone-${process.pid}-${Math.random().toString(36).slice(2)}`)
+const tmp = () => path.join(os.tmpdir(), `kinomend-${process.pid}-${Math.random().toString(36).slice(2)}`)
 
 /** A JPEG no larger than `max` px on its long side, so results stay light in the conversation. */
 async function thumbnail(file: string, max = 1024): Promise<Content> {
@@ -326,11 +351,11 @@ async function route(model: string, input: Json, provider: ProviderChoice) {
 // ---------------------------------------------------------------- server
 
 const server = new McpServer(
-  { name: 'take-one', version: '1.0.0' },
+  { name: APP_SLUG, version: '1.1.0' },
   {
     instructions: [
-      'Take One is the user’s own AI production studio (images, video, music, voice, editing and long films), running on their computer.',
-      'You are its recommended operator: the user asks you, and you do the studio work for them (choose models, make, check, redo, edit and organise) while they watch. If the user doesn’t know this, tell them they can simply ask you to make or edit things with Take One.',
+      'Kinomend is the user’s own AI production studio (images, video, music, voice, editing and long films), running on their computer.',
+      'You are its recommended operator: the user asks you, and you do the studio work for them (choose models, make, check, redo, edit and organise) while they watch. If the user doesn’t know this, tell them they can simply ask you to make or edit things with Kinomend.',
       'Keep the user in the loop visually: the studio address is in studio_status. If you have a built-in browser, open the studio there so the user can watch, and use studio_window to show what you made (a creation, an editor project, a studio page). Look at every result with view_creation before you present it.',
       'Workflow: list_models → get_model (read its exact fields) → estimate_cost → generate → view_creation to look at the result → iterate (edit_media, animate_image, upscale, or generate again).',
       'Runs on paid models cost the user real money. Prefer the plan models (codex:) and "Best value" models unless asked for top quality, say the estimated cost before expensive runs (over $1), and respect max_cost_usd.',
@@ -386,7 +411,7 @@ server.registerTool('studio_status', {
   try {
     const [s, spend, active, blender] = await Promise.all([api<Settings>('/api/settings'), api<{ today: number; month: number; total: number }>('/api/spend'), api<Job[]>('/api/jobs?active=1'), blenderLine()])
     return text([
-      `Studio: ${STUDIO} (open it in your built-in browser, or ask the user to open Take One, so they can watch you work; studio_window shows them what you made)`,
+      `Studio: ${STUDIO} (open it in your built-in browser, or ask the user to open Kinomend, so they can watch you work; studio_window shows them what you made)`,
       blender,
       `fal key: ${s.hasKey ? 'connected' : 'missing'}; Higgsfield key: ${s.hasHiggsfield ? 'connected' : 'missing'}; OpenRouter key: ${s.hasOpenRouter ? 'connected' : 'missing'}; ChatGPT plan (codex: models, included): ${s.hasCodex ? 'connected' : 'not connected'}${s.canCreate ? '' : s.planOnly ? ' (connect the ChatGPT plan in the studio’s Settings before generating)' : ' (add a key in the studio’s Settings before generating)'}`,
       ...(s.hasCodex ? [await codexUsageLine()] : []),
@@ -833,7 +858,7 @@ type ProjectView = { project: Project; undo: HistoryItem[]; redo: HistoryItem[];
 type EngineQuote = { id: string; title: string; blurb: string; modelTitle: string; available: boolean; reason?: string; from: number; to: number; seconds: number; resolutions: string[]; resolution: string; costs: Record<string, number | null> }
 type Quote = { clipId: string; selection: { from: number; to: number }; stack: string | null; basePrompt: string; engines: EngineQuote[] }
 
-/** One take in words: its state, what the free seam check said, and its cost. */
+/** A take in words: its state, what the free seam check said, and its cost. */
 function takeLine(t: Take, showing: boolean) {
   const check = t.check?.verdict ? ` Seam check: ${t.check.verdict === 'good' ? 'looks right' : t.check.verdict === 'small' ? 'small flaw' : 'should be redone'}${t.check.advice ? ` (${t.check.advice})` : ''}.` : t.check?.state === 'looking' ? ' Seam check still looking.' : ''
   const match = t.check?.match ? ` Joins measure ${t.check.match.start.toFixed(2)} / ${t.check.match.end.toFixed(2)} alike (1 = identical).` : ''

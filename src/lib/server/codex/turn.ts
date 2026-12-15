@@ -49,7 +49,7 @@ export async function runTurn(o: TurnOptions): Promise<TurnResult> {
     // willRetry means Codex is trying again by itself: only a final error ends the run.
     if (n.method === 'error' && !(n.params as { willRetry?: boolean }).willRetry) finished({ status: 'failed', error: String((n.params as { error?: { message?: string } }).error?.message ?? 'Codex reported an error.') })
   })
-  const gone = codex.on(n => { if (n.method === 'takeone/bridgeExited') finished({ status: 'failed', error: 'Codex stopped in the middle of this run.' }) })
+  const gone = codex.on(n => { if (n.method === 'kinomend/bridgeExited') finished({ status: 'failed', error: 'Codex stopped in the middle of this run.' }) })
   const onAbort = () => { if (threadId && turnId) void codex.call('turn/interrupt', { threadId, turnId }, 15_000).catch(() => {}); finished({ status: 'interrupted', error: 'Canceled.' }) }
   o.signal?.addEventListener('abort', onAbort, { once: true })
   const timer = setTimeout(() => {

@@ -7,7 +7,7 @@ import type { HistoryItem } from '@/lib/client/editor'
 import { Icon } from '../Icon'
 
 type Tab = 'markers' | 'clips' | 'top' | 'history'
-const TAB_KEY = 'takeone.editor.outline'
+const TAB_KEY = 'kinomend.editor.outline'
 /** Rows drawn at once in a long list; a search narrows the rest. */
 const ROWS = 150
 

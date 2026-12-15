@@ -50,6 +50,7 @@
 .plan-action { flex: none; display: flex; align-items: center; gap: .3rem; }
 .state-ok { display: inline-flex; align-items: center; gap: .3rem; padding: 0 .4rem; color: var(--ok); font-size: var(--t-foot); font-weight: 600; }
 .state-ok svg { width: 16px; height: 16px; }
+.state-wait { padding: 0 .4rem; color: var(--warn); font-size: var(--t-foot); font-weight: 600; white-space: nowrap; }
 .disclose svg { transition: transform var(--t-med) var(--ease-out); }
 .disclose[aria-expanded="true"] svg { transform: rotate(180deg); }
 .plan-usage-wrap { margin: .7rem 0 0 calc(42px + .9rem); }
@@ -160,3 +161,5 @@ button.preset, button.choice, .settings-nav button[role="tab"] { text-align: lef
 .blender-sandbox .mac-commands { width: 100%; margin-top: 0; }
 .blender-sandbox .mac-command { grid-template-columns: minmax(0, 1fr) auto; }
 .blender-sandbox .mac-command code { white-space: normal; overflow-wrap: anywhere; }
+/* Home's "Connect another" lands here, clear of the header. */
+#from-your-ai { scroll-margin-top: calc(var(--nav-h) + 1rem); }

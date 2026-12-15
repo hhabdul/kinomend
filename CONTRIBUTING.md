@@ -1,12 +1,12 @@
 # Contributing
 
-Thanks for wanting to make Take One better. A few things keep it pleasant for everyone.
+Thanks for wanting to make Kinomend better. A few things keep it pleasant for everyone.
 
 ## Running it from source
 
 ```bash
-git clone https://github.com/hhabdul/take-one.git take-one
-cd take-one
+git clone https://github.com/hhabdul/kinomend.git kinomend
+cd kinomend
 npm ci
 npm run dev
 ```
@@ -37,5 +37,5 @@ fails without your change.
 
 ## Licence
 
-Take One is licensed under the GNU Affero General Public License v3.0 only. By contributing, you agree that your
+Kinomend is licensed under the GNU Affero General Public License v3.0 only. By contributing, you agree that your
 contribution is licensed the same way.

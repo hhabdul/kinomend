@@ -97,7 +97,7 @@ type Cached = { fetchedAt: number; models: CatalogModel[]; docs: Record<string, 
 const g = globalThis as unknown as { __hf?: Cached; __hfLoading?: Promise<Cached> }
 
 async function getText(url: string) {
-  const res = await fetch(url, { cache: 'no-store', headers: { 'User-Agent': 'Mozilla/5.0 (TakeOne studio)', Accept: 'text/html,application/json' } })
+  const res = await fetch(url, { cache: 'no-store', headers: { 'User-Agent': 'Mozilla/5.0 (Kinomend studio)', Accept: 'text/html,application/json' } })
   if (!res.ok) throw new Error(`${url}: ${res.status}`)
   return res.text()
 }

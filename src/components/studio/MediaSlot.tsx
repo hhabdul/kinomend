@@ -86,7 +86,7 @@ export function useMediaInput({ label, kind, urls, onChange, multiple = false, m
 
   /** A drop: a library item dragged from the feed, or files from the desktop. Anything else is ignored. */
   const drop = (data: DataTransfer) => {
-    const url = data.getData('text/x-takeone-media')
+    const url = data.getData('text/x-kinomend-media')
     if (url) add([url])
     else if (data.files.length) upload([...data.files])
   }
@@ -127,9 +127,9 @@ export function useMediaInput({ label, kind, urls, onChange, multiple = false, m
           {all.length > 0 && matching.length === 0 && <p className="muted" role="status">Nothing matches “{q.trim()}”. Try other words.</p>}
           <div ref={grid} className="pick-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))' }}>
             {library.map(({ url, job }) => (
-              <button key={url} className="pick" style={{ padding: 0, overflow: 'hidden', aspectRatio: '1' }} onClick={() => { add([url]); closePicker() }} aria-label={job.prompt || 'Library item'}>
-                {kindOfUrl(url) === 'image' && <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
-                {kindOfUrl(url) === 'video' && <video src={url} muted playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+              <button key={url} className="pick lib-pick" onClick={() => { add([url]); closePicker() }} aria-label={job.prompt || 'Library item'}>
+                {kindOfUrl(url) === 'image' && <img src={url} alt="" />}
+                {kindOfUrl(url) === 'video' && <video src={url} muted playsInline preload="metadata" />}
                 {kindOfUrl(url) === 'audio' && <span className="small muted" style={{ padding: '.8rem' }}>{job.prompt.slice(0, 60) || 'Audio'}</span>}
               </button>
             ))}
@@ -193,4 +193,4 @@ export function MediaSlot({ label, kind, urls, onChange, multiple = false, max =
 }
 
 /** Whether a drag carries something a media slot can take (files, or a creation from the feed), not text. */
-export const carriesMedia = (data: DataTransfer) => [...data.types].some(t => t === 'Files' || t === 'text/x-takeone-media')
+export const carriesMedia = (data: DataTransfer) => [...data.types].some(t => t === 'Files' || t === 'text/x-kinomend-media')

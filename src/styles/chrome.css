@@ -74,10 +74,14 @@
 .palette-field svg { position: absolute; left: 1rem; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--text-3); }
 .palette-field input { min-height: 52px; padding-left: 2.8rem; border: 0; background: transparent; font-size: 1.2rem; box-shadow: none; }
 .palette-field input:focus { box-shadow: none; }
-.command-list { display: grid; gap: 2px; max-height: 52vh; overflow: auto; padding: .35rem 0 .1rem; border-top: 1px solid var(--hairline-soft); }
+.command-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; max-height: 52vh; overflow: auto; padding: .35rem 0 .1rem; border-top: 1px solid var(--hairline-soft); }
 .command-list .group { padding: .55rem .8rem .25rem; font-size: var(--t-caption); font-weight: 600; color: var(--text-3); }
 .command-list button { justify-content: space-between; min-height: 40px; border-radius: 10px; background: transparent; font-weight: 500; text-align: left; }
 .command-list button .hint { opacity: .6; font-size: var(--t-foot); font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+/* A long model name shortens; its maker and price stay readable beside it. */
+.command-list button { gap: 1rem; }
+.command-list button > span:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.command-list button .hint { flex: none; max-width: 45%; white-space: nowrap; }
 .command-list button[data-active="true"] { background: var(--link); color: #fff; }
 .command-list p { padding: 1rem; }
 
@@ -107,6 +111,13 @@ html.fx-text .cursor-ring, html.fx-text .cursor-dot { opacity: 0; }
 [data-tilt].tilting::after { opacity: 1; }
 
 .page { animation: page-in 520ms var(--ease-out); }
+
+/* Mid-size windows: the side columns of the header are equal, so the actions give up their key hints and the search
+   label before the bar gets wider than the window (the shortcuts still work, and their names stay in the tooltips). */
+@media (max-width: 1180px) {
+  .nav-director kbd, .nav-search kbd, .nav-search .label { display: none; }
+  .nav-search { width: 36px; min-width: 36px; padding: 0; justify-content: center; }
+}
 
 @media (max-width: 860px) {
   /* A backdrop-filter would make the header the containing block of the fixed tab bar. */

@@ -68,7 +68,7 @@ export function ExportDialog({ project, onClose }: { project: Project; onClose: 
           <p className="small num">{Math.round(render.progress * 100)}%<span className="faint">&nbsp;&nbsp;{elapsed} s</span></p>
         </div>
       )}
-      {done && <p className="small" style={{ marginTop: '1rem' }}>Saved to your library as an H.264 MP4 that plays everywhere. Open it to watch it or make the LED sizes.{stale ? ' You’ve edited since, so export again to include those changes.' : ''}</p>}
+      {done && <p className="small" style={{ marginTop: '1rem' }}>Saved to your library as an MP4 that plays everywhere.{project.wall ? ' Open it for the LED-safe export.' : ''}{stale ? ' You’ve edited since, so export again to include those changes.' : ''}</p>}
       {!render && !error && <p className="small" style={{ marginTop: '1rem' }}>Makes one MP4 in your library. About {formatBytes(estimate)}.</p>}
       {low && !done && <p className="small" style={{ marginTop: '.6rem', color: 'var(--warn)' }}>Only {formatBytes(free!)} free on {here}. Free up space if the export stops.</p>}
       {error && <p className="inline-error" role="alert">{error}</p>}

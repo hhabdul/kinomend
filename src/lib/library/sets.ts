@@ -19,14 +19,14 @@ export const isPiece = (j: { id: string; batchId?: string }) =>
   (!!j.batchId?.startsWith('film:') && !j.id.startsWith('film-')) || (!!j.batchId?.startsWith('motion:') && !j.id.startsWith('motion-'))
 
 /** A run that can be sent again as it was: a model run that didn't finish (not a film, shot or edit export). */
-export const canRetry = (j: Job) => (j.status === 'failed' || j.status === 'canceled') && !isPiece(j) && !j.endpoint.startsWith('take-one/')
+export const canRetry = (j: Job) => (j.status === 'failed' || j.status === 'canceled') && !isPiece(j) && !j.endpoint.startsWith('kinomend/')
 
 /** The film or action shot a production result belongs to ("motion-abc" to "abc"), or null. */
 export const productionOf = (j: Job) => /^(?:film|motion)-([a-z0-9]{6,40})$/.exec(j.id)?.[1] ?? null
 
 /** Failed or stopped: kept out of the grid, in the "Didn't finish" tray. */
 export const unfinished = (j: Job) => j.status === 'failed' || j.status === 'canceled'
-const production = (j: Job) => j.endpoint === 'take-one/action-shot' || j.endpoint === 'take-one/long-video'
+const production = (j: Job) => j.endpoint === 'kinomend/action-shot' || j.endpoint === 'kinomend/long-video'
 
 /** A prompt's words, lower case, without punctuation. */
 export function promptWords(prompt: string): string[] {

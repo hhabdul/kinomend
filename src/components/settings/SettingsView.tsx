@@ -49,7 +49,8 @@ export function SettingsView() {
   const plansReady = (codex?.signedIn ? 1 : 0) + (assistants?.filter(a => a.installed && a.signedIn).length ?? 0)
   const keys = [settings?.hasKey && 'fal', settings?.hasHiggsfield && 'Higgsfield', settings?.hasOpenRouter && 'OpenRouter'].filter(Boolean).length
   const hint: Record<SettingsSection, string> = {
-    plans: assistants || codex ? (plansReady ? `${plansReady} connected` : 'None connected') : '',
+    // Only once both answers are in: ChatGPT alone would read "1 connected" for a moment when three are.
+    plans: (assistants || assistantsError) && codex ? (plansReady ? `${plansReady} connected` : 'None connected') : '',
     keys: settings ? (keys ? `${keys} added` : 'Optional') : '',
     director: '',
     spending: settings?.planOnly ? 'Plans only' : settings?.dailyBudget ? `$${settings.dailyBudget} a day` : 'No limit',

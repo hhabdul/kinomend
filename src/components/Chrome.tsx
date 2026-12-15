@@ -6,7 +6,7 @@ import { formatUsd } from '@/lib/pricing'
 import { clock } from '@/lib/time'
 import { setPrefs, useTheme } from '@/lib/client/prefs'
 import { useApp } from './AppState'
-import { leftPercent, planName } from './codex/PlanUsage'
+import { planAllowance, planName } from './codex/PlanUsage'
 import { BrandMark, Icon, type IconName } from './Icon'
 import { UpdateChip } from './setup/AppUpdate'
 
@@ -34,9 +34,9 @@ export function GlobalNav() {
 
   return (
     <header className={`globalnav${scrolled ? ' scrolled' : ''}${studio ? ' framed' : ''}`}>
-      <Link href="/" className="brand" aria-label="Take One home">
+      <Link href="/" className="brand" aria-label="Kinomend home">
         <BrandMark />
-        <span className="brand-word">Take One</span>
+        <span className="brand-word">Kinomend</span>
       </Link>
       <nav className="sections" aria-label="Sections">
         {SECTIONS.map(s => (
@@ -52,7 +52,7 @@ export function GlobalNav() {
           <span className="label">Director</span>
           <kbd>⌘J</kbd>
         </button>
-        <button className="nav-search" onClick={() => setPaletteOpen(true)} aria-label="Search models and actions">
+        <button className="nav-search" onClick={() => setPaletteOpen(true)} aria-label="Search models and actions" title="Search (⌘K)">
           <Icon name="search" />
           <span className="label">Search</span>
           <kbd>⌘K</kbd>
@@ -72,6 +72,7 @@ export function StatusBar() {
   const { jobs, spend, settings, openSettings, codex, setConnectOpen } = useApp()
   const active = jobs.filter(j => j.status === 'queued' || j.status === 'running')
   const rendering = active.filter(j => j.status === 'running').length
+  const allowance = planAllowance(codex?.limits)
   const queued = active.length - rendering
   return (
     <footer className="statusbar" aria-live="polite">
@@ -87,9 +88,11 @@ export function StatusBar() {
         {codex && (codex.signedIn ? (
           <button className="plan-chip" onClick={() => setConnectOpen(true)}>
             {/* The picture limit is separate from the plan's % left (Codex's allowance), so it gets its own words. */}
-            <span className={`dot${codex.picturesPausedUntil ? ' wait' : ''}`} />ChatGPT {planName(codex.plan)}{codex.picturesPausedUntil
-              ? codex.picturesPauseGuessed ? ', pictures paused for now' : `, pictures back at ${clock(codex.picturesPausedUntil)}`
-              : codex.limits?.fiveHour ? `, ${leftPercent(codex.limits.fiveHour)}% left` : ''}
+            <span className={`dot${codex.picturesPausedUntil || allowance?.atLimit ? ' wait' : ''}`} />ChatGPT {planName(codex.plan)}{allowance?.atLimit
+              ? `, at its limit${allowance.resetsAt ? ` until ${clock(allowance.resetsAt)}` : ''}`
+              : codex.picturesPausedUntil
+                ? codex.picturesPauseGuessed ? ', pictures paused for now' : `, pictures back at ${clock(codex.picturesPausedUntil)}`
+                : allowance ? `, ${allowance.left}% left` : ''}
           </button>
         ) : (
           <button className="plan-chip" onClick={() => setConnectOpen(true)}><span className="dot off" />Connect ChatGPT</button>

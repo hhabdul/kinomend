@@ -219,6 +219,14 @@ details.advanced .controls { margin-top: 1rem; }
 .quality .bar i { display: block; height: 100%; border-radius: inherit; background: var(--text); }
 .pick .check { position: absolute; top: .7rem; right: .7rem; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--text); color: var(--bg); }
 .pick .check svg { width: 13px; height: 13px; }
+/* A library picture to attach: the square is all picture (a model card's grid would size the row to the image and leave a gap). */
+.pick.lib-pick { display: block; padding: 0; overflow: hidden; aspect-ratio: 1; }
+.lib-pick img, .lib-pick video { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A model the person pinned: the card picks it, the corner button takes it off the list (a button can't hold a button). */
+.pinned-pick { position: relative; display: grid; }
+.pinned-pick .pick { padding-right: 3rem; }
+.pinned-pick .check { right: 3rem; }
+.pinned-pick .unpin { position: absolute; top: .35rem; right: .35rem; }
 .catalog-list { display: grid; gap: 2px; }
 .catalog-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 1rem; min-height: 56px; height: auto; padding: .55rem .8rem; border-radius: 12px; background: transparent; text-align: left; white-space: normal; justify-content: stretch; font-weight: 400; }
 .catalog-row:hover { background: var(--fill); }
@@ -244,6 +252,7 @@ details.advanced .controls { margin-top: 1rem; }
 .facts-list { display: grid; grid-template-columns: auto 1fr; gap: .35rem .9rem; font-size: var(--t-foot); }
 .facts-list dt { color: var(--text-3); }
 .facts-list dd { margin: 0; color: var(--text); text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.settings-list { margin-top: .6rem; }
 .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
 .action-grid button, .action-grid a { justify-content: flex-start; min-height: 40px; padding: 0 .85rem; font-size: var(--t-foot); }
 .action-grid svg { width: 16px; height: 16px; flex: none; }

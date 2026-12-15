@@ -2,7 +2,7 @@ import { bad, fail } from '@/lib/server/http'
 import { saveSettings } from '@/lib/server/store'
 import { checkForUpdate, goBack, prepareUpdate, restartForUpdate, updateStatus } from '@/lib/server/update'
 
-/** Take One's own update: where it stands. ?fresh=1 asks for the newest release now. */
+/** Kinomend's own update: where it stands. ?fresh=1 asks for the newest release now. */
 export async function GET(request: Request) {
   try { return Response.json(await (new URL(request.url).searchParams.has('fresh') ? checkForUpdate(true) : updateStatus())) } catch (e) { return fail(e) }
 }

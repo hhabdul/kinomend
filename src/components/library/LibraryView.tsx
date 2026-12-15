@@ -99,6 +99,10 @@ export function LibraryView() {
     </div>
   )
   const searching = words.length > 0 || kind !== 'any'
+  // Typed words that match nothing, or a filter with nothing in it yet: each says what belongs there.
+  const filteredEmpty = () => words.length ? empty('No matches', 'Try fewer or different words.')
+    : kind === 'favorites' ? empty('No favourites yet', 'Press the heart on anything you make to keep it here.')
+      : empty(`No ${KINDS.find(k => k.id === kind)?.label.toLowerCase() ?? 'creations'} yet`, 'They’ll collect here as you make them.')
 
   return (
     <div className="page library">
@@ -130,10 +134,10 @@ export function LibraryView() {
           {(tab === 'sets' || tab === 'all') && failed.length > 0 && <UnfinishedTray jobs={failed} />}
 
           {tab === 'sets' && (!jobsLoaded ? <p className="help"><span className="spinner inline" />Loading</p>
-            : shownSets.length === 0 ? (searching ? empty('No matches', 'Try fewer or different words.') : empty('Nothing here yet', 'Everything you make collects here, grouped into sets: every take of an idea in one stack.'))
+            : shownSets.length === 0 ? (searching ? filteredEmpty() : empty('Nothing here yet', 'Everything you make collects here, grouped into sets: every take of an idea in one stack.'))
             : <Paged key={`s${kind}${q}`} grid="set-grid" items={shownSets} render={(s: LibrarySet) => <SetCard key={s.id} set={s} onOpen={() => setOpenSet(s.items.map(j => j.id))} />} />)}
 
-          {tab === 'all' && (made.length === 0 ? (searching ? empty('No matches', 'Try fewer or different words.') : empty('Nothing here yet', 'Your creations will collect here as you make them.'))
+          {tab === 'all' && (made.length === 0 ? (searching ? filteredEmpty() : empty('Nothing here yet', 'Your creations will collect here as you make them.'))
             : <Paged key={`a${kind}${q}`} items={made} render={(j: Job) => <JobCard key={j.id} job={j} />} />)}
 
           {tab === 'collections' && <Collections openId={openCollection} setOpenId={setOpenCollection} words={words} />}

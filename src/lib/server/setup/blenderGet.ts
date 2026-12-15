@@ -10,7 +10,7 @@ import { OS_NAME, runProgram, type OS } from '../platform'
 
 /**
  * Blender on Windows and Linux, straight from blender.org: the newest release for this computer, checked against
- * blender.org's own checksum, unpacked into Take One's data folder (no administrator rights needed). Updating
+ * blender.org's own checksum, unpacked into Kinomend's data folder (no administrator rights needed). Updating
  * installs the new version beside the old one and removes the old one only once the new one starts.
  */
 
@@ -82,7 +82,7 @@ async function freeBytes(dir: string): Promise<number | null> {
 
 /**
  * Downloads, checks and unpacks `release` into data/tools/blender/<version>, reporting progress through `say`.
- * Returns the new Blender's path. Older copies Take One installed are removed once the new one starts.
+ * Returns the new Blender's path. Older copies Kinomend installed are removed once the new one starts.
  */
 export async function installBlenderRelease(release: BlenderRelease, say: (line: string) => void, signal?: AbortSignal): Promise<string> {
   const root = OWN_BLENDER_DIR
@@ -145,7 +145,7 @@ export async function installBlenderRelease(release: BlenderRelease, say: (line:
     const help = missingLibraryHelp((e as Error).message)
     throw new Error(help ?? `Blender ${release.version} installed but wouldn’t start (${(e as Error).message.split('\n')[0]}).`)
   }
-  // The new one works: older copies Take One installed can go. One still running (Windows keeps its files locked)
+  // The new one works: older copies Kinomend installed can go. One still running (Windows keeps its files locked)
   // stays until the next update; the newest copy is the one used either way.
   for (const old of await fs.readdir(root).catch(() => [] as string[])) {
     if (old === release.version || old.startsWith('.')) continue
@@ -169,5 +169,5 @@ export function missingLibraryHelp(message: string): string | null {
     + `“${LINUX_LIBRARIES.apt}” (Ubuntu, Debian) or “${LINUX_LIBRARIES.dnf}” (Fedora), then try again.`
 }
 
-/** Whether a Blender path is one Take One installed (so Take One can update it). */
+/** Whether a Blender path is one Kinomend installed (so Kinomend can update it). */
 export const isOwnBlender = (bin: string | null) => !!bin && path.resolve(bin).startsWith(path.resolve(OWN_BLENDER_DIR) + path.sep)

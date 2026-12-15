@@ -5,7 +5,7 @@ export type OS = 'mac' | 'windows' | 'linux'
 
 const Ctx = createContext<OS>('mac')
 
-/** Tells every screen which system Take One runs on. The studio and its window are always on the same computer. */
+/** Tells every screen which system Kinomend runs on. The studio and its window are always on the same computer. */
 export function ComputerProvider({ os, children }: { os: OS; children: ReactNode }) {
   return <Ctx.Provider value={os}>{children}</Ctx.Provider>
 }

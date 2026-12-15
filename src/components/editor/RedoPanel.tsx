@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useId, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { formatUsd } from '@/lib/pricing'
 import { editorApi, type EngineQuote, type ProjectView, type Quote, type TakeBody } from '@/lib/client/editor'
 import { type Clip, type Project, type Stack, type Take } from '@/lib/editor/model'
@@ -37,6 +37,11 @@ export function RedoPanel({ project, clip, clipStart, stack, range, onRange, onW
   const [sending, setSending] = useState(false)
   const changeId = useId()
   const fps = project.canvas.fps
+  // Pressing "Redo seconds" opens this form; where the inspector sits below the timeline it would open out of sight.
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    panel.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [])
   const toTimeline = (t: number) => clipStart + (t - clip.in)
 
   // The price and span for each engine, fetched again a moment after the span stops moving.
@@ -74,7 +79,7 @@ export function RedoPanel({ project, clip, clipStart, stack, range, onRange, onW
 
   const span = range ?? { from: toTimeline(stack!.from), to: toTimeline(stack!.to) }
   return (
-    <div className="ed-panel ed-redo">
+    <div ref={panel} className="ed-panel ed-redo">
       <div className="ed-panel-head">
         <div className="ed-panel-title">
           <span className="tiny faint">{stack ? `Another take, ${stack.takes.length} so far` : 'Redo seconds'}</span>

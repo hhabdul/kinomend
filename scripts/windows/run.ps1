@@ -1,6 +1,7 @@
-# Starts Take One on Windows and keeps it running. A scheduled task ("Take One") runs this at sign-in.
+# Starts Kinomend on Windows and keeps it running. A scheduled task ("Kinomend") runs this at sign-in.
 #
-# Layout (all in this folder, %LOCALAPPDATA%\Take One):
+# Layout (all in this folder, %LOCALAPPDATA%\Kinomend; an install from before version 1.1 keeps the folder it
+# already had):
 #   app\         the version that runs
 #   app-next\    an update, prepared in the background; it takes over here, on the next start
 #   app-prev\    the version before, kept so "Go back" (or a failed update) can return to it
@@ -29,7 +30,7 @@ if (-not $created) { exit 0 }
 # So the installer can stop this copy (and the studio it started) before it reinstalls.
 Set-Content -Path (Join-Path $HomeDir 'run.pid') -Value $PID
 
-function Say([string]$text) { Add-Content -Path $RunLog -Value "[take-one] $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $text" }
+function Say([string]$text) { Add-Content -Path $RunLog -Value "[kinomend] $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $text" }
 function VersionOf([string]$dir) {
   try { (Get-Content -Raw (Join-Path $dir 'package.json') | ConvertFrom-Json).version } catch { '' }
 }
@@ -106,6 +107,8 @@ function Switch-Versions {
 }
 
 $env:STUDIO_DATA_DIR = Join-Path $HomeDir 'data'
+$env:KINOMEND_HOME = $HomeDir
+# The old name too, for a version from before the rename (going back to one reads that name).
 $env:TAKEONE_HOME = $HomeDir
 $env:NODE_ENV = 'production'
 $env:NEXT_TELEMETRY_DISABLED = '1'
@@ -117,7 +120,7 @@ while ($true) {
   try { Switch-Versions } catch { Say "switching versions failed: $($_.Exception.Message)" }
 
   if (-not (Has 'app\.next\BUILD_ID')) {
-    Say "no built copy of Take One in $HomeDir\app; run the installer again"
+    Say "no built copy of Kinomend in $HomeDir\app; run the installer again"
     Start-Sleep -Seconds 60
     continue
   }

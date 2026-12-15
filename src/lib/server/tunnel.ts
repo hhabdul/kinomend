@@ -31,7 +31,11 @@ export function ensureTunnel(): Promise<string> {
   const proc = spawn('cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PORT}`], { stdio: ['ignore', 'pipe', 'pipe'] })
   if (!g.__tunnelExitHook) { g.__tunnelExitHook = true; process.on('exit', () => g.__tunnel?.proc.kill()) }
   const url = new Promise<string>((resolve, reject) => {
-    const timer = setTimeout(() => { proc.kill(); reject(new Error('Cloudflare didn’t open a tunnel within 45 seconds. Check your connection and try again.')) }, 45_000)
+    let timedOut = false
+    const timer = setTimeout(() => { timedOut = true; proc.kill(); reject(new Error('The private link didn’t open within 45 seconds. Check your internet connection and try again.')) }, 45_000)
+    // The program's own last words, for the log and to tell a busy service from a lost connection.
+    let lastLine = ''
+    proc.stderr?.on('data', (chunk: Buffer) => { lastLine = chunk.toString().trim().split('\n').at(-1) ?? lastLine })
     const onData = (chunk: Buffer) => {
       const m = chunk.toString().match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)
       if (!m) return
@@ -43,9 +47,16 @@ export function ensureTunnel(): Promise<string> {
     proc.stderr?.on('data', onData)
     proc.on('error', e => {
       clearTimeout(timer)
-      reject(new Error((e as NodeJS.ErrnoException).code === 'ENOENT' ? missingProgram('cloudflared') : `Couldn’t start cloudflared: ${e.message}`))
+      reject(new Error((e as NodeJS.ErrnoException).code === 'ENOENT' ? missingProgram('cloudflared') : `Couldn’t open the private link: ${e.message}`))
     })
-    proc.on('exit', code => { clearTimeout(timer); if (!entry.ready) reject(new Error(`cloudflared stopped before the tunnel opened (exit ${code}).`)) })
+    proc.on('exit', code => {
+      clearTimeout(timer)
+      if (entry.ready || timedOut) return
+      console.error(`[tunnel] exited ${code} before opening: ${lastLine}`)
+      reject(new Error(/\b429\b|too many requests/i.test(lastLine)
+        ? 'The private link service is busy. Try again in a few minutes.'
+        : 'The private link closed before it opened. Check your internet connection and try again.'))
+    })
   })
   const entry: Tunnel = { proc, url }
   url.catch(() => { if (g.__tunnel === entry) g.__tunnel = undefined })
@@ -66,7 +77,7 @@ async function waitUntilReachable(base: string) {
     } catch { /* not published yet */ }
     await new Promise(r => setTimeout(r, 1500))
   }
-  throw new Error('The tunnel opened but stayed unreachable. Try again in a minute.')
+  throw new Error('The private link opened but couldn’t be reached. Try again in a minute.')
 }
 
 function ping(host: string, ip: string): Promise<string> {

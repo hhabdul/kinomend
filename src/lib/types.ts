@@ -135,7 +135,7 @@ export type Settings = {
   assistantAutoUpdate?: Partial<Record<AssistantId, boolean>>
   /** Keep Blender and ffmpeg on their newest releases (on unless turned off). */
   toolsAutoUpdate?: boolean
-  /** Prepare Take One's own updates in the background (on unless turned off). */
+  /** Prepare Kinomend's own updates in the background (on unless turned off). */
   appAutoUpdate?: boolean
   /** Which signed-in subscription new Director chats use. */
   directorAssistant?: AssistantId
@@ -269,7 +269,7 @@ export type BlenderSetup = {
   version: string | null
   /** Why Blender can't be used, when it can't. */
   reason: string | null
-  /** Take One can install Blender itself: Homebrew is on this Mac, or blender.org makes a build for this PC. */
+  /** Kinomend can install Blender itself: Homebrew is on this Mac, or blender.org makes a build for this PC. */
   canInstall: boolean
   installing: boolean
   /** The installer's latest progress line while it runs. */
@@ -285,8 +285,8 @@ export type BlenderSetup = {
   sandbox: { ok: boolean; why: string | null; fix: string | null; command: boolean }
 }
 
-/** What this Mac has for Take One, for Settings: the version, ffmpeg, and how to connect an AI. */
-/** Take One's own updates. Only an installed copy updates itself; a copy run from source updates with git. */
+/** What this Mac has for Kinomend, for Settings: the version, ffmpeg, and how to connect an AI. */
+/** Kinomend's own updates. Only an installed copy updates itself; a copy run from source updates with git. */
 export type AppUpdate = {
   installed: boolean
   current: string
@@ -305,7 +305,7 @@ export type AppUpdate = {
   /** The version "Go back" returns to, when it is older than this one. */
   previous: string | null
   /**
-   * A version Take One stepped away from, which updates won't install by themselves: it kept stopping right after it
+   * A version Kinomend stepped away from, which updates won't install by themselves: it kept stopping right after it
    * took over, or the user went back from it.
    */
   skipped: { version: string; why: 'stopped' | 'back' } | null
@@ -320,18 +320,18 @@ export type MacSetup = {
   tools: ToolStatus[]
   /** Blender and ffmpeg update themselves while nothing is being made. */
   autoUpdate: boolean
-  /** Commands that add Take One's tools to Claude Code and Codex. */
+  /** Commands that add Kinomend's tools to Claude Code and Codex. */
   mcp: { claude: string; codex: string }
-  /** Whether each AI app already has Take One's tools. */
+  /** Whether each AI app already has Kinomend's tools. */
   ai: { claude: AIConnection; codex: AIConnection }
 }
 
-/** An AI app and Take One: connected, installed but not connected, not on this computer, or it didn't answer. */
+/** An AI app and Kinomend: connected, installed but not connected, not on this computer, or it didn't answer. */
 export type AIConnection = 'connected' | 'not-connected' | 'not-installed' | 'unknown'
 
 export type ToolId = 'blender' | 'ffmpeg'
 
-/** A tool Take One uses, its newest release, and whether Take One can update it here. */
+/** A tool Kinomend uses, its newest release, and whether Kinomend can update it here. */
 export type ToolStatus = {
   id: ToolId
   name: string
@@ -341,9 +341,9 @@ export type ToolStatus = {
   /** False when the newest release couldn't be looked up just now (offline, say), so "up to date" isn't known. */
   checked: boolean
   updateAvailable: boolean
-  /** Take One can update it here: Homebrew on a Mac, the copy Take One installed, or winget on Windows. */
+  /** Kinomend can update it here: Homebrew on a Mac, the copy Kinomend installed, or winget on Windows. */
   canUpdate: boolean
-  /** The system's own updates keep it current (Linux packages), so Take One doesn't look for releases. */
+  /** The system's own updates keep it current (Linux packages), so Kinomend doesn't look for releases. */
   system: boolean
   updating: boolean
   /** The updater's latest progress line while it runs. */

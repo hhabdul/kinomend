@@ -1,6 +1,6 @@
 // Cuts the subject (the dish, the product) out of a photo with a small open model, for Windows and Linux.
 // The Mac uses Apple's Vision framework instead (native/cutout.swift); both write the same kind of PNG.
-// Take One runs this in its own process (see src/lib/server/cutoutPortable.ts), so the model never loads into the studio.
+// Kinomend runs this in its own process (see src/lib/server/cutoutPortable.ts), so the model never loads into the studio.
 //
 // usage: node cutout.mjs <engine folder> <model.onnx> <in-image> <out.png>
 // Prints "<width> <height>" of the written PNG. Exit codes: 2 usage, 3 unreadable, 4 model error, 5 no subject found.

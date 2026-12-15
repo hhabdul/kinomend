@@ -36,7 +36,7 @@ function photosOf(job: Job): Photo[] {
   return out
 }
 
-const draftKey = (job: Job, index: number) => `takeone.finish.${job.id}.${index}`
+const draftKey = (job: Job, index: number) => `kinomend.finish.${job.id}.${index}`
 
 function loadDraft(job: Job, index: number): FinishSettings | null {
   try {

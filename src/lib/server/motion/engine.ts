@@ -864,7 +864,7 @@ async function finish(s: ActionShot, preset: Preset, signal: AbortSignal) {
   await fs.rename(out, path.join(mediaDir(s.id), 'shot.mp4'))
   const url = mediaUrl(s.id, 'shot.mp4')
   const job: Job = {
-    id: `motion-${s.id}`, batchId: `motion:${s.id}`, endpoint: 'take-one/action-shot', modelTitle: 'Action shot', mode: 'video',
+    id: `motion-${s.id}`, batchId: `motion:${s.id}`, endpoint: 'kinomend/action-shot', modelTitle: 'Action shot', mode: 'video',
     prompt: s.title, input: { action: s.brief.action, character: s.brief.character, setting: s.brief.setting, poseGuides: s.brief.poseGuides, drawnBy: drawnBy(s.brief) },
     status: 'done', source: 'film', createdAt: s.createdAt, finishedAt: Date.now(), estCost: 0,
     outputs: [{ kind: 'video', url, contentType: 'video/mp4', width: 1080, height: 1920, fileName: `${slug(s.title)}.mp4` }],

@@ -1,20 +1,21 @@
 #!/bin/sh
-# Starts Take One on macOS and Linux. The system runs this at login and again whenever it stops
+# Starts Kinomend on macOS and Linux. The system runs this at login and again whenever it stops
 # (launchd on a Mac, a systemd user service on Linux).
 #
-# Layout (all in this folder: ~/Library/Application Support/Take One on a Mac, ~/.local/share/take-one on Linux):
+# Layout (all in this folder: ~/Library/Application Support/Kinomend on a Mac, ~/.local/share/kinomend on Linux;
+# an install from before version 1.1 keeps the folder it already had):
 #   app/        the version that runs
 #   app-next/   an update, prepared in the background; it takes over here, on the next start
 #   app-prev/   the version before, kept so "Go back" (or a failed update) can return to it
 #   data/       your library, settings and keys; updates never touch it
 #   config.sh   the port, Node and PATH the installer found
-#   open.sh     opens the studio in its own window (Linux; the Mac has Take One.app)
+#   open.sh     opens the studio in its own window (Linux; the Mac has Kinomend.app)
 
 HOME_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$HOME_DIR" || exit 1
 . "$HOME_DIR/config.sh"
 
-say() { echo "[take-one] $(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG_DIR/studio.log"; }
+say() { echo "[kinomend] $(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG_DIR/studio.log"; }
 version_of() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$1/package.json" | head -1; }
 # Goes back to app-prev, and remembers the version it left (and why: "stopped" or "back") in .failed-version,
 # so automatic updates don't bring it straight back and Settings can say what happened.
@@ -78,11 +79,12 @@ if [ -f .rollback ]; then
 fi
 
 if [ ! -f app/.next/BUILD_ID ]; then
-  say "no built copy of Take One in $HOME_DIR/app; run the installer again"
+  say "no built copy of Kinomend in $HOME_DIR/app; run the installer again"
   exit 1
 fi
 
-export STUDIO_DATA_DIR="$HOME_DIR/data" TAKEONE_HOME="$HOME_DIR" NODE_ENV=production
+# TAKEONE_HOME too, for a version from before the rename (going back to one reads that name).
+export STUDIO_DATA_DIR="$HOME_DIR/data" KINOMEND_HOME="$HOME_DIR" TAKEONE_HOME="$HOME_DIR" NODE_ENV=production
 started=$(date +%s)
 cd app || exit 1
 "$NODE" node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$PORT" >> "$LOG_DIR/studio.log" 2>&1 &

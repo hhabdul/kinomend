@@ -139,8 +139,8 @@ export function sandboxLaunch(kind: SandboxKind, tool: string, p: SandboxPaths, 
  */
 export function appArmorAllow(tool: string): string | null {
   if (!/^\/[\w/.+-]+$/.test(tool)) return null
-  const file = '/etc/apparmor.d/takeone-bwrap'
-  const profile = `abi <abi/4.0>,\\ninclude <tunables/global>\\nprofile takeone-bwrap ${tool} flags=(unconfined) {\\n  userns,\\n}\\n`
+  const file = '/etc/apparmor.d/kinomend-bwrap'
+  const profile = `abi <abi/4.0>,\\ninclude <tunables/global>\\nprofile kinomend-bwrap ${tool} flags=(unconfined) {\\n  userns,\\n}\\n`
   return `sudo sh -c "printf '${profile}' > ${file} && apparmor_parser -r ${file}"`
 }
 
@@ -206,7 +206,7 @@ export async function lookForSandbox(look: Partial<Look> = {}): Promise<SandboxN
       ? { ok: false, kind: 'appcontainer', why: `The Windows sandbox for 3D scenes didn’t start: ${problem}`, fix: 'Check that PowerShell isn’t blocked on this PC, then look again.' }
       : { ok: true, kind: 'appcontainer', tool }
   }
-  return { ok: false, kind: null, why: 'The 3D scenes need a sandbox for Blender, and Take One doesn’t have one for this system.', fix: null }
+  return { ok: false, kind: null, why: 'The 3D scenes need a sandbox for Blender, and Kinomend doesn’t have one for this system.', fix: null }
 }
 
 const cache = globalThis as unknown as { __sandbox3d?: { at: number; need: Promise<SandboxNeed> } }

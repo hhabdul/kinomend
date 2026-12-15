@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   const c = body && typeof body === 'object' ? clean(body) : null
   if (!c) return bad('Not a studio command.')
   // Said plainly, so the Director tells the person instead of believing the window changed.
-  if (!events.listenerCount('ui')) return Response.json({ error: 'No studio window is open to show this. Open Take One in the browser and try again.' }, { status: 409 })
+  if (!events.listenerCount('ui')) return Response.json({ error: 'No studio window is open to show this. Open Kinomend in the browser and try again.' }, { status: 409 })
   sendUi(c)
   return Response.json({ ok: true })
 }

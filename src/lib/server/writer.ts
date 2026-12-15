@@ -33,7 +33,7 @@ export type WriteOptions = {
  * instructions file from a project folder steers the writing. The run is read-only and told not to use tools.
  */
 let place: Promise<string> | undefined
-const writerPlace = () => (place ??= fs.mkdtemp(path.join(os.tmpdir(), 'takeone-writer-')).catch(e => { place = undefined; throw e }))
+const writerPlace = () => (place ??= fs.mkdtemp(path.join(os.tmpdir(), 'kinomend-writer-')).catch(e => { place = undefined; throw e }))
 
 /** The answer as text (JSON text when a schema was given). */
 export async function write(o: WriteOptions): Promise<string> {
@@ -49,7 +49,7 @@ export async function write(o: WriteOptions): Promise<string> {
     throw new Error(r.error ?? 'Your ChatGPT plan didn’t answer. Try again.')
   }
   if (await planOnly()) {
-    throw Object.assign(new Error('Writing runs on your ChatGPT plan, and Take One is set to use your plans only. Connect ChatGPT in Settings > Subscriptions.'), { status: 403 })
+    throw Object.assign(new Error('Writing runs on your ChatGPT plan, and Kinomend is set to use your plans only. Connect ChatGPT in Settings > Subscriptions.'), { status: 403 })
   }
   const system = o.schema ? `${o.system}\n\nReply with one JSON object only, matching this JSON schema:\n${JSON.stringify(o.schema)}` : o.system
   const { enhancerModel } = await getSettings()

@@ -1,5 +1,5 @@
 name: An idea
-description: Suggest something Take One should do.
+description: Suggest something Kinomend should do.
 labels: [idea]
 body:
   - type: textarea
