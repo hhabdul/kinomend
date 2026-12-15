@@ -10,7 +10,10 @@ import { getModel } from './catalog'
 import { estimateFor } from './estimate'
 import { startGeneration } from './generate'
 import { brandEnv } from '../brand'
+import { falKey } from './fal'
 import { hfKey } from './higgsfield'
+import { orKey } from './openrouter'
+import { PROVIDER_LABEL, providerOfId } from '../featured'
 import { refreshJob } from './jobs'
 import { announce, editDir, locked, readFile, resolveSource, takeOp, view, writeFile, type ProjectView } from './projects'
 import { cancel } from './providers'
@@ -40,20 +43,40 @@ type Engine = {
   /** Whole seconds the model can make. */
   min: number
   max: number
+  /** Output sizes to choose from; "source" when the model keeps the clip's own size. */
   resolutions: string[]
-  input: (a: { prompt: string; first: string | null; last: string | null; clip: string | null; seconds: number; resolution: string }) => Record<string, unknown>
+  /** The shorter side of the footage, in pixels, the model needs at least. */
+  minSide?: number
+  input: (a: { prompt: string; first: string | null; last: string | null; clip: string | null; seconds: number; resolution: string; aspect: string }) => Record<string, unknown>
 }
 
+/**
+ * Each way of redoing has the same model on every service that sells it (and, for Rework, the model each service has
+ * for it). The quote offers the cheapest one the person can use, so no single service is required.
+ */
 const ENGINES: Engine[] = [
-  {
+  ...(['fal', 'openrouter', 'higgsfield'] as const).map((on): Engine => ({
     id: 'bridge', kind: 'bridge', title: 'Bridge', blurb: 'Best match. Builds new seconds between the frame before and the frame after.',
-    endpoint: 'higgsfield:bytedance/seedance-2.5/image-to-video', min: 4, max: 30, resolutions: ['480p', '720p', '1080p'],
-    input: a => ({ prompt: a.prompt, image_url: a.first, ...(a.last ? { end_image_url: a.last } : {}), duration: a.seconds, resolution: a.resolution, generate_audio: false }),
-  },
-  {
+    endpoint: { fal: 'bytedance/seedance-2.5/image-to-video', openrouter: 'openrouter:bytedance/seedance-2.5', higgsfield: 'higgsfield:bytedance/seedance-2.5/image-to-video' }[on],
+    min: 4, max: 30, resolutions: ['480p', '720p', '1080p'],
+    input: a => ({
+      prompt: a.prompt, image_url: a.first, ...(a.last ? { end_image_url: a.last } : {}), resolution: a.resolution, generate_audio: false,
+      // fal lists the seconds as words, OpenRouter as numbers and needs the frame's shape.
+      duration: on === 'fal' ? String(a.seconds) : a.seconds, ...(on === 'openrouter' ? { aspect_ratio: a.aspect } : {}),
+    }),
+  })),
+  ...(['fal', 'higgsfield'] as const).map((on): Engine => ({
     id: 'bridge-quick', kind: 'bridge', title: 'Quick bridge', blurb: 'Cheapest, and works on shorter spans. A little softer.',
-    endpoint: 'higgsfield:alibaba/wan-3.0/image-to-video', min: 2, max: 30, resolutions: ['480p', '720p', '1080p'],
-    input: a => ({ prompt: a.prompt, image_url: a.first, ...(a.last ? { end_image_url: a.last } : {}), duration: a.seconds, resolution: a.resolution, aspect_ratio: 'adaptive', generate_audio: false }),
+    endpoint: on === 'fal' ? 'alibaba/wan-3.0/image-to-video' : 'higgsfield:alibaba/wan-3.0/image-to-video', min: 2, max: 30, resolutions: ['480p', '720p', '1080p'],
+    input: a => ({
+      prompt: a.prompt, [on === 'fal' ? 'start_image_url' : 'image_url']: a.first, ...(a.last ? { end_image_url: a.last } : {}),
+      duration: a.seconds, resolution: a.resolution, aspect_ratio: 'adaptive', ...(on === 'fal' ? { audio: false } : { generate_audio: false }),
+    }),
+  })),
+  {
+    id: 'rework', kind: 'rework', title: 'Rework', blurb: 'Keeps the motion and changes what you ask.',
+    endpoint: 'fal-ai/kling-video/o3/standard/video-to-video/edit', min: 3, max: 15, resolutions: ['source'], minSide: 720,
+    input: a => ({ prompt: `Edit @Video1. ${a.prompt}`, video_url: a.clip, keep_audio: false }),
   },
   {
     id: 'rework', kind: 'rework', title: 'Rework', blurb: 'Keeps the motion and changes what you ask.',
@@ -61,6 +84,10 @@ const ENGINES: Engine[] = [
     input: a => ({ prompt: a.prompt, video_url: a.clip, resolution: a.resolution, generate_audio: false }),
   },
 ]
+
+/** The frame shapes a model may be asked for, nearest to the footage's own. */
+const ASPECTS: [string, number][] = [['16:9', 16 / 9], ['4:3', 4 / 3], ['1:1', 1], ['3:4', 3 / 4], ['9:16', 9 / 16], ['21:9', 21 / 9]]
+const aspectOf = (src: Source) => ASPECTS.reduce((a, b) => Math.abs(Math.log(b[1] * src.height / src.width)) < Math.abs(Math.log(a[1] * src.height / src.width)) ? b : a)[0]
 
 /** Seconds of the original either side of the span that are remade too, so the joins can be blended. */
 const PAD = 0.25
@@ -81,6 +108,8 @@ export type EngineQuote = {
   to: number
   /** Seconds the model makes and is billed for. */
   seconds: number
+  /** The service and model it runs on. */
+  endpoint: string
   resolutions: string[]
   resolution: string
   costs: Record<string, number | null>
@@ -140,12 +169,14 @@ function plan(engine: Engine, clip: Clip, src: Source, a: number, b: number, fix
   return { engine, from, to, seconds, first, last, reason }
 }
 
-async function engineReady(): Promise<string | null> {
+/** Which services can run a take now: why none can, or the ones that can. */
+async function servicesReady(): Promise<{ blocked: string } | { usable: Set<string> }> {
   const s = await getSettings()
-  if (s.planOnly) return 'Redoing seconds is charged per run, and Kinomend is set to use your plans only.'
-  if (s.higgsfieldOff) return 'Higgsfield is turned off in Settings.'
-  if (!(await hfKey()).key) return 'Add your Higgsfield key in Settings to redo seconds.'
-  return null
+  if (s.planOnly) return { blocked: 'Redoing seconds is charged per run, and Kinomend is set to use your plans only.' }
+  const [fal, or, hf] = await Promise.all([falKey(), orKey(), hfKey()])
+  const usable = new Set([fal.key && 'fal', or.key && 'openrouter', hf.key && 'higgsfield'].filter((x): x is string => !!x))
+  if (!usable.size) return { blocked: 'Add a fal key in Settings to redo seconds.' }
+  return { usable }
 }
 
 /** The original prompt behind a library clip, so a take continues the same shot. */
@@ -175,6 +206,11 @@ const clipInfo = (f: ProjectFile, clipId: string) => {
  * for another take of a clip that's already being redone.
  */
 export async function quote(projectId: string, req: { clipId: string; from?: number; to?: number }): Promise<Quote> {
+  return (await quoteAll(projectId, req)).quote
+}
+
+/** The quote, plus every service's version of every way, so a take runs on the one that was offered. */
+async function quoteAll(projectId: string, req: { clipId: string; from?: number; to?: number }): Promise<{ quote: Quote; variants: EngineQuote[] }> {
   const f = await readFile(projectId)
   const { clip, start } = clipInfo(f, req.clipId)
   const stack = clip.stack ? f.stacks?.[clip.stack] : undefined
@@ -187,19 +223,53 @@ export async function quote(projectId: string, req: { clipId: string; from?: num
     b = Math.min(clip.out, clip.in + (Math.max(req.from, req.to) - start))
     if (b - a < 1 / src.fps) throw fail('Choose at least a frame or two to redo.')
   }
-  const blocked = await engineReady()
+  const ready = await servicesReady()
   const basePrompt = stack?.basePrompt ?? await promptOf(src)
-  const engines = await Promise.all(ENGINES.map(async e => {
+  const short = Math.min(src.height, src.width)
+  const quoteOne = async (e: Engine): Promise<EngineQuote> => {
     const pl = plan(e, clip, src, a, b, !!stack)
     const model = await getModel(e.endpoint)
     const costs: Record<string, number | null> = {}
-    for (const r of e.resolutions) costs[r] = await estimateFor(e.endpoint, { ...e.input({ prompt: 'x', first: 'x', last: 'x', clip: 'x', seconds: pl.seconds, resolution: r }), duration: pl.seconds }).catch(() => null)
+    for (const r of e.resolutions) costs[r] = await estimateFor(e.endpoint, { ...e.input({ prompt: 'x', first: 'x', last: 'x', clip: 'x', seconds: pl.seconds, resolution: r, aspect: aspectOf(src) }), duration: pl.seconds }).catch(() => null)
     // 720p by default: sharp enough beside 1080p footage at well under half the price.
-    const resolution = Math.min(src.height, src.width) < 720 ? e.resolutions[0] : e.resolutions.includes('720p') ? '720p' : e.resolutions[0]
-    const reason = blocked ?? (model ? pl.reason : 'This model isn’t available right now.')
-    return { id: e.id, kind: e.kind, title: e.title, blurb: e.blurb, modelTitle: model?.title ?? e.endpoint, available: !reason, reason, from: pl.from, to: pl.to, seconds: pl.seconds, resolutions: e.resolutions, resolution, costs } satisfies EngineQuote
-  }))
-  return { clipId: clip.id, selection: { from: a, to: b }, stack: stack?.id ?? null, basePrompt, engines }
+    const resolution = short < 720 ? e.resolutions[0] : e.resolutions.includes('720p') ? '720p' : e.resolutions[0]
+    const service = PROVIDER_LABEL[providerOfId(e.endpoint)]
+    const reason = 'blocked' in ready ? ready.blocked
+      : !ready.usable.has(providerOfId(e.endpoint)) ? `Add a ${service} key in Settings to use ${e.title}.`
+      : !model ? 'This model isn’t available right now.'
+      : e.minSide && short < e.minSide ? `${e.title} needs footage at least ${e.minSide} pixels on its short side. Try Quick bridge.`
+      : pl.reason
+    return { id: e.id, kind: e.kind, title: e.title, blurb: e.blurb, modelTitle: `${model?.title ?? e.endpoint}, on ${service}`, endpoint: e.endpoint, available: !reason, reason, from: pl.from, to: pl.to, seconds: pl.seconds, resolutions: e.resolutions, resolution, costs } satisfies EngineQuote
+  }
+  // One row per way of redoing: the cheapest service that can do it, else the one whose reason helps most (a service
+  // with a key says what's wrong with the span; without one, which key to add).
+  const variants = await Promise.all(ENGINES.map(quoteOne))
+  const engines = [...new Set(ENGINES.map(e => e.id))].map(id => {
+    const all = variants.filter(q => q.id === id)
+    const open = cheapestFirst(all.filter(q => q.available))
+    const keyed = 'usable' in ready ? all.filter(q => ready.usable.has(providerOfId(q.endpoint))) : []
+    return open[0] ?? keyed[0] ?? all[0]
+  })
+  return { quote: { clipId: clip.id, selection: { from: a, to: b }, stack: stack?.id ?? null, basePrompt, engines }, variants }
+}
+
+/**
+ * The service a take runs on: the one the quote offered when it's named (and nowhere else, so the price shown is the
+ * price charged), else the cheapest one that can run it at the quality asked for. May be unavailable, with its reason.
+ */
+export function pickTake(variants: EngineQuote[], req: Pick<TakeRequest, 'engine' | 'endpoint' | 'resolution'>): EngineQuote {
+  const mine = variants.filter(v => v.id === req.engine)
+  if (!mine.length) throw fail('Choose how to redo it.')
+  if (req.endpoint) return mine.find(v => v.endpoint === req.endpoint) ?? (() => { throw fail('That way of redoing it changed. Check the price and try again.', 409) })()
+  const open = cheapestFirst(mine.filter(v => v.available), req.resolution)
+  // None can: the one whose reason is about the span says more than one asking for a key.
+  return open[0] ?? mine.find(v => !/key in Settings/.test(v.reason ?? '')) ?? mine[0]
+}
+
+/** Cheapest first at each one's own quality, or at `resolution` where it has it; unpriced last. */
+const cheapestFirst = (qs: EngineQuote[], resolution?: string) => {
+  const at = (q: EngineQuote) => q.costs[resolution && q.resolutions.includes(resolution) ? resolution : q.resolution] ?? Infinity
+  return [...qs].sort((x, y) => at(x) - at(y))
 }
 
 // ---------- Making a take ----------
@@ -223,15 +293,19 @@ async function frameAt(file: string, fps: number, t: number, out: string) {
   await fs.access(out).catch(() => { throw fail('Couldn’t read that frame of the video.', 422) })
 }
 
-export type TakeRequest = { clipId: string; from?: number; to?: number; engine: string; resolution?: string; change?: string; author: Author; maxCost?: number }
+export type TakeRequest = {
+  clipId: string; from?: number; to?: number; engine: string; resolution?: string; change?: string; author: Author; maxCost?: number
+  /** The service and model the quote offered. The take runs there or not at all, never quietly somewhere else. */
+  endpoint?: string
+}
 
 /** Starts a take: sends the frames (or the span) to the engine and adds the take to the clip's stack. */
 export async function makeTake(projectId: string, req: TakeRequest): Promise<ProjectView & { take: Take }> {
-  const q = await quote(projectId, req)
-  const eq = q.engines.find(e => e.id === req.engine)
-  const engine = ENGINES.find(e => e.id === req.engine)
-  if (!eq || !engine) throw fail('Choose how to redo it.')
-  if (!eq.available) throw fail(eq.reason ?? 'That way of redoing it isn’t available.')
+  const { quote: q, variants } = await quoteAll(projectId, req)
+  const eq = (() => { try { return pickTake(variants, req) } catch (e) { throw Object.assign(e as Error, { quote: q }) } })()
+  const engine = ENGINES.find(e => e.endpoint === eq.endpoint)
+  if (!engine) throw fail('Choose how to redo it.')
+  if (!eq.available) throw Object.assign(fail(eq.reason ?? 'That way of redoing it isn’t available.'), { quote: q })
   const resolution = req.resolution && eq.resolutions.includes(req.resolution) ? req.resolution : eq.resolution
   const cost = eq.costs[resolution] ?? null
   if (req.maxCost !== undefined && (cost == null || cost > req.maxCost + 1e-9)) {
@@ -263,7 +337,7 @@ export async function makeTake(projectId: string, req: TakeRequest): Promise<Pro
   const model = await getModel(engine.endpoint)
   const job = await startGeneration({
     endpoint: engine.endpoint, modelTitle: model?.title ?? engine.title, mode: 'video', prompt,
-    input: engine.input({ prompt, first, last, clip: span, seconds: eq.seconds, resolution }),
+    input: engine.input({ prompt, first, last, clip: span, seconds: eq.seconds, resolution, aspect: aspectOf(src) }),
     estCost: cost, billSeconds: eq.seconds, source: req.author === 'claude' ? 'claude' : 'studio',
   })
 
@@ -550,4 +624,4 @@ function askClaude(prompt: string, images: string[], cwd: string): Promise<Recor
   })
 }
 
-export const engineIds = ENGINES.map(e => e.id)
+export const engineIds = [...new Set(ENGINES.map(e => e.id))]

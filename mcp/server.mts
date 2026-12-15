@@ -31,9 +31,10 @@ const FONT_IDS = FONTS.map(x => x.id) as [string, ...string[]]
 import { actionMoves, blenderGuidance } from '../src/lib/blender-guide'
 import { listReferences, listSkills, planFor, readReference, readSkill } from '../src/lib/server/blenderSkills'
 import { PROVIDER_LABEL, providerOfId, sameModelOn } from '../src/lib/featured'
+import { planAllowance } from '../src/lib/plan'
 import { ACTIONS, drawnBy, stageLabel, type MotionAbilities, type PublicActionShot } from '../src/lib/motion'
 import { STUDIO_PATH } from '../src/lib/studio-paths'
-import type { BlenderSetup } from '../src/lib/types'
+import type { BlenderSetup, CodexLimits } from '../src/lib/types'
 import { OS_NAME, startDetached, startServiceCommands } from '../src/lib/server/platform'
 import { APP_NAME, APP_SLUG, brandEnv, CONFIG_FILE, LEGACY } from '../src/lib/brand'
 
@@ -333,7 +334,11 @@ async function route(model: string, input: Json, provider: ProviderChoice) {
   const twins = await fitting(models, model, input)
   const titleOf = (id: string) => models.find(m => m.id === id)?.title ?? id
   const settings = await api<Settings>('/api/settings')
-  const usable = (id: string) => ({ fal: settings.hasKey, higgsfield: settings.hasHiggsfield, openrouter: settings.hasOpenRouter, codex: !!settings.hasCodex, custom: true })[providerOfId(id)]
+  // Plans only leaves the per-run services out; the plan itself is out while it's at its limit (it can't run until then).
+  const allowance = settings.hasCodex ? await api<{ limits: CodexLimits | null }>('/api/codex/status').then(c => planAllowance(c.limits), () => null) : null
+  const planAtLimit = !!allowance?.atLimit
+  const paid = !settings.planOnly
+  const usable = (id: string) => ({ fal: paid && settings.hasKey, higgsfield: paid && settings.hasHiggsfield, openrouter: paid && settings.hasOpenRouter, codex: !!settings.hasCodex && !planAtLimit, custom: true })[providerOfId(id)]
   // A service that doesn't list the model (fal sometimes drops one others still sell) isn't an option.
   const listed = models.some(m => m.id === model)
   const options = listed || !twins.length ? [model, ...twins.map(t => t.id)] : twins.map(t => t.id)
@@ -343,15 +348,21 @@ async function route(model: string, input: Json, provider: ProviderChoice) {
     return { endpoint: want, title: titleOf(want), cost: await estimate(want, input), compared: [] as string[] }
   }
   const priced = await Promise.all(options.map(async o => ({ id: o, cost: await estimate(o, input), usable: usable(o) })))
-  const pool = priced.filter(p => p.usable).length ? priced.filter(p => p.usable) : priced
+  const open = priced.filter(p => p.usable)
+  // Only the plan could run it and the plan is at its limit: say so, rather than pick a service that will refuse.
+  if (!open.length && planAtLimit && priced.some(p => providerOfId(p.id) === 'codex')) {
+    throw new Error(`The ChatGPT plan is at its limit${allowance?.resetsAt ? ` until ${new Date(allowance.resetsAt).toLocaleTimeString()}` : ''}, and nothing else connected can run ${titleOf(model)}${settings.planOnly ? ' (plans only is on)' : ''}. Try again then, or pick another model.`)
+  }
+  const pool = open.length ? open : priced
   const best = pool.sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity))[0]
-  return { endpoint: best.id, title: titleOf(best.id), cost: best.cost, compared: priced.length > 1 ? priced.map(p => `${label(p.id)} ${usd(p.cost)}${p.usable ? '' : ' (no key)'}`) : [] }
+  const why = (id: string) => providerOfId(id) === 'codex' && planAtLimit ? ' (plan at its limit)' : settings.planOnly && providerOfId(id) !== 'codex' && providerOfId(id) !== 'custom' ? ' (plans only)' : ' (no key)'
+  return { endpoint: best.id, title: titleOf(best.id), cost: best.cost, compared: priced.length > 1 ? priced.map(p => `${label(p.id)} ${usd(p.cost)}${p.usable ? '' : why(p.id)}`) : [] }
 }
 
 // ---------------------------------------------------------------- server
 
 const server = new McpServer(
-  { name: APP_SLUG, version: '1.1.0' },
+  { name: APP_SLUG, version: '1.1.1' },
   {
     instructions: [
       'Kinomend is the user’s own AI production studio (images, video, music, voice, editing and long films), running on their computer.',
@@ -855,7 +866,7 @@ server.registerTool('set_daily_limit', {
 
 type HistoryItem = { label: string; author: 'you' | 'claude'; at: number }
 type ProjectView = { project: Project; undo: HistoryItem[]; redo: HistoryItem[]; trashedAt?: number; stacks?: Record<string, Stack> }
-type EngineQuote = { id: string; title: string; blurb: string; modelTitle: string; available: boolean; reason?: string; from: number; to: number; seconds: number; resolutions: string[]; resolution: string; costs: Record<string, number | null> }
+type EngineQuote = { id: string; title: string; blurb: string; modelTitle: string; endpoint: string; available: boolean; reason?: string; from: number; to: number; seconds: number; resolutions: string[]; resolution: string; costs: Record<string, number | null> }
 type Quote = { clipId: string; selection: { from: number; to: number }; stack: string | null; basePrompt: string; engines: EngineQuote[] }
 
 /** A take in words: its state, what the free seam check said, and its cost. */
@@ -1316,7 +1327,7 @@ server.registerTool('editor_redo_quote', {
     const q = await api<Quote>(`/api/projects/${project_id}/redo`, { method: 'POST', body: JSON.stringify({ clipId: clip_id, from, to }) })
     return text([
       `Seconds ${q.selection.from.toFixed(3)}–${q.selection.to.toFixed(3)} into the clip's file${q.stack ? ' (fixed: this clip already has takes)' : ''}.${q.basePrompt ? ` Original prompt, kept for every take: "${q.basePrompt.slice(0, 300)}".` : ''}`,
-      ...q.engines.map(e => `- ${e.id} (${e.title}, ${e.modelTitle}): ${e.available ? `remakes ${e.from.toFixed(3)}–${e.to.toFixed(3)} s of the file, bills ${e.seconds} s. ${e.resolutions.map(r => `${r} ${usd(e.costs[r])}`).join(', ')} (default ${e.resolution}). ${e.blurb}` : `not available: ${e.reason}`}`),
+      ...q.engines.map(e => `- ${e.id} (${e.title}, ${e.modelTitle}, endpoint ${e.endpoint}): ${e.available ? `remakes ${e.from.toFixed(3)}–${e.to.toFixed(3)} s of the file, bills ${e.seconds} s. ${e.resolutions.map(r => `${r} ${usd(e.costs[r])}`).join(', ')} (default ${e.resolution}). ${e.blurb}` : `not available: ${e.reason}`}`),
       'Tell the user the cost before making a take, unless they already agreed to it.',
     ].join('\n'))
   } catch (e) { return fail(e) }
@@ -1329,13 +1340,14 @@ server.registerTool('editor_redo', {
     project_id: z.string(), clip_id: z.string(),
     from: z.number().min(0).optional().describe('Timeline seconds (not needed when the clip already has takes)'), to: z.number().min(0).optional(),
     engine: z.string().describe('From editor_redo_quote: bridge, bridge-quick or rework'),
+    endpoint: z.string().optional().describe('From editor_redo_quote: the service and model it quoted, so the take runs there and nowhere else'),
     resolution: z.string().optional(),
     change: z.string().max(1000).optional().describe('What should be different in these seconds. The original prompt is kept; only this is added.'),
     max_cost_usd: z.number().min(0).describe('The most this take may cost'),
   },
-}, async ({ project_id, clip_id, from, to, engine, resolution, change, max_cost_usd }) => {
+}, async ({ project_id, clip_id, from, to, engine, endpoint, resolution, change, max_cost_usd }) => {
   try {
-    const v = await api<ProjectView>(`/api/projects/${project_id}/takes`, { method: 'POST', body: JSON.stringify({ clipId: clip_id, from, to, engine, resolution, change, author: 'claude', maxCost: max_cost_usd }) })
+    const v = await api<ProjectView>(`/api/projects/${project_id}/takes`, { method: 'POST', body: JSON.stringify({ clipId: clip_id, from, to, engine, endpoint, resolution, change, author: 'claude', maxCost: max_cost_usd }) })
     return text(`Started. It runs in the background and shows up in the user's editor; follow it with editor_takes.\n${timeline(v)}`)
   } catch (e) { return fail(e) }
 })

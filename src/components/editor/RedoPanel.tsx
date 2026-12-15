@@ -11,7 +11,7 @@ export type Range = { clipId: string; from: number; to: number }
 /** Seconds as the inspector's fields show them. */
 const secs = (t: number) => t.toFixed(2)
 
-const RES_LABEL: Record<string, string> = { '480p': 'Draft', '720p': '720p', '1080p': '1080p' }
+const RES_LABEL: Record<string, string> = { '480p': 'Draft', '720p': '720p', '1080p': '1080p', source: 'Same as the clip' }
 
 /**
  * "Redo these seconds": pick how, say what should change, see the price, make a take. Nothing is
@@ -70,9 +70,9 @@ export function RedoPanel({ project, clip, clipStart, stack, range, onRange, onW
   useEffect(() => () => onWindow(null), [onWindow])
 
   const make = async () => {
-    if (!picked || !resolution || sending) return
+    if (!picked || !resolution || cost == null || sending) return
     setSending(true)
-    const v = await onMake({ clipId: clip.id, ...(stack ? {} : { from: range!.from, to: range!.to }), engine: picked.id, resolution, change })
+    const v = await onMake({ clipId: clip.id, ...(stack ? {} : { from: range!.from, to: range!.to }), engine: picked.id, endpoint: picked.endpoint, resolution, change, maxCost: cost })
     setSending(false)
     if (v) onClose()
   }
@@ -110,7 +110,7 @@ export function RedoPanel({ project, clip, clipStart, stack, range, onRange, onW
         ))}
       </div>
 
-      {picked && (
+      {picked && picked.resolutions.length > 1 && (
         <div className="ed-quality">
           <span className="tiny faint">Quality</span>
           <div className="segmented" role="group" aria-label="Quality">
@@ -128,8 +128,10 @@ export function RedoPanel({ project, clip, clipStart, stack, range, onRange, onW
           Remakes {secs(toTimeline(picked.from))} to {secs(toTimeline(picked.to))} s, a little either side so the joins blend. The sound stays as it is.
         </p>
       )}
-      <button className="primary ed-make" onClick={make} disabled={!picked || sending || loading}>
-        {sending ? <><span className="spinner" aria-hidden="true" />Sending</> : picked ? `Make take, ${formatUsd(cost)}` : 'Make take'}
+      {/* A take is capped at the price shown, so one that can't be priced isn't started. */}
+      {picked && !loading && cost == null && <p className="tiny warn" role="status">This take can’t be priced right now, so it can’t be started. Try again in a moment.</p>}
+      <button className="primary ed-make" onClick={make} disabled={!picked || cost == null || sending || loading}>
+        {sending ? <><span className="spinner" aria-hidden="true" />Sending</> : picked && cost != null ? `Make take, ${formatUsd(cost)}` : 'Make take'}
       </button>
     </div>
   )

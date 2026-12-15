@@ -115,6 +115,9 @@
 .ed-tools .secondary svg { width: 17px; height: 17px; }
 .ed-tools-gap { flex: 1; }
 .ed-tools-sep { flex: none; width: 1px; height: 22px; margin: 0 .2rem; background: var(--hairline-soft); }
+.ed-tools-history { flex: none; display: flex; gap: inherit; position: sticky; right: 0; z-index: 1; background: var(--bg); }
+/* While tools pass under it, a short fade says there's more to scroll to. */
+.ed-tools-history::before { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: 1.25rem; background: linear-gradient(to right, transparent, var(--bg)); pointer-events: none; }
 
 /* Add: one button, a short menu of what can go in. */
 .ed-add { position: relative; flex: none; }
@@ -389,6 +392,7 @@ html.ed-docked #main { margin-right: var(--dock-w); }
 
 /* ---------- Redo seconds ---------- */
 .ed-redo textarea { min-height: 3.6rem; resize: vertical; font-size: 1rem; }
+.ed-redo .warn { color: var(--warn); }
 .ed-field { display: grid; gap: .3rem; font-size: var(--t-foot); font-weight: 600; color: var(--text-2); }
 .ed-field textarea { font-weight: 400; color: var(--text); }
 .ed-base { margin-top: -.3rem; font-size: var(--t-foot); color: var(--text-2); }
@@ -520,7 +524,11 @@ html.ed-docked #main { margin-right: var(--dock-w); }
   .ed-root.page .ed-view { position: sticky; top: var(--nav-h); z-index: 6; margin: 0 -.75rem; padding: .4rem .75rem .3rem; background: var(--bg); border-bottom: 1px solid var(--hairline-soft); }
   .ed-saved:not(.ed-unsaved) { display: none; }
   .ed-name { font-size: 1.0625rem; }
-  .ed-tools { overflow-x: auto; scrollbar-width: none; margin: 0 -.75rem; padding: 0 .75rem; }
+  /* Tabbing to a tool scrolls it clear of the pinned Undo and Redo, not under them. */
+  .ed-tools { overflow-x: auto; scrollbar-width: none; margin: 0 -.75rem; padding: 0 .75rem; scroll-padding-inline-end: calc(88px + .25rem + 1.25rem + .75rem); }
+  /* Undo and Redo reach the screen's edge, so no tool shows past them while the rest scroll. */
+  /* The space before them holds the fade, so at the end of the scroll it covers no tool. */
+  .ed-tools-history { right: -.75rem; margin: 0 -.75rem 0 1rem; padding-right: .75rem; }
   .ed-inspector { padding: .9rem; }
   /* The toolbar scrolls sideways here, so the Add menu rises as a sheet above the tab bar instead of inside it. */
   .ed-add-menu, .ed-add-menu.down { position: fixed; z-index: 45; left: .75rem; right: .75rem; top: auto; bottom: calc(70px + env(safe-area-inset-bottom)); width: auto; max-width: 420px; max-height: calc(100dvh - var(--nav-h) - 90px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
