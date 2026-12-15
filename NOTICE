@@ -1,0 +1,29 @@
+Take One
+Copyright (C) 2026 The Take One authors
+
+Take One is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License, version 3 only, as published by the Free Software Foundation.
+See LICENSE for the full text.
+
+Take One includes or uses the following third-party work, each under its own licence:
+
+- Sound effects in assets/sfx are from Kenney's "Impact Sounds" pack (https://kenney.nl/assets),
+  released under Creative Commons Zero (CC0).
+- The HDRIs, textures and models in src/lib/server/films/scene3d/assets are from Poly Haven
+  (https://polyhaven.com), released under Creative Commons Zero (CC0); each one's author and source page are
+  listed in that folder's manifest.json. The NOVA VOLT labels there are original artwork for a fictional brand.
+- sharp (Apache-2.0) bundles prebuilt libvips binaries, which are licensed under the
+  GNU Lesser General Public License, version 3 or later (LGPL-3.0-or-later).
+- On Windows and Linux, cutting people out of pictures uses ONNX Runtime (onnxruntime-node, MIT) and the
+  silueta model from rembg (https://github.com/danielgatis/rembg, MIT), a compact U2-Net (Apache-2.0). Both are
+  downloaded on first use, not included here.
+- The optional desktop app for Windows and Linux runs on Electron (MIT), installed only when you ask for it.
+- The Blender Skills pack in src/lib/server/blender-skills (https://github.com/arjun988/blender-skills, MIT, by arjun988)
+  is bundled unchanged, with its licence beside it. Take One's 3D scene writer and its MCP server read it as guidance.
+- Next.js and React (MIT), three.js (MIT), Zod (MIT), the Model Context Protocol SDK (MIT)
+  and the other packages listed in package.json, under the licences in their own folders
+  once installed (node_modules/<package>/LICENSE).
+
+Take One talks to services and tools you choose to connect (for example ChatGPT through Codex,
+Claude Code, Gemini, fal, OpenRouter, Blender and ffmpeg). It does not include them; each is
+used under its own terms, with your own account.

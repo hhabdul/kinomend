@@ -1,0 +1,99 @@
+{
+  "labels": {
+    "nova_volt": {
+      "file": "labels/nova_volt_color.png",
+      "foil": "labels/nova_volt_foil.png",
+      "license": "Original artwork made for this repository (fictional test brand NOVA VOLT, a stand-in for any energy drink). Not a real product."
+    }
+  },
+  "hdris": {
+    "studio_warm": {
+      "file": "hdris/brown_photostudio_02_2k.hdr",
+      "license": "CC0 (Poly Haven)",
+      "source": "https://polyhaven.com/a/brown_photostudio_02",
+      "author": "Sergej Majboroda",
+      "id": "brown_photostudio_02",
+      "resolution": "2k"
+    },
+    "studio_soft": {
+      "file": "hdris/ferndale_studio_07_2k.hdr",
+      "license": "CC0 (Poly Haven)",
+      "source": "https://polyhaven.com/a/ferndale_studio_07",
+      "author": "Dimitrios Savva, Greg Zaal",
+      "id": "ferndale_studio_07",
+      "resolution": "2k"
+    },
+    "studio_hard": {
+      "file": "hdris/cyclorama_hard_light_2k.hdr",
+      "license": "CC0 (Poly Haven)",
+      "source": "https://polyhaven.com/a/cyclorama_hard_light",
+      "author": "Sergej Majboroda",
+      "id": "cyclorama_hard_light",
+      "resolution": "2k"
+    }
+  },
+  "textures": {
+    "asphalt": {
+      "diff": "textures/asphalt_02/diff.jpg",
+      "nor": "textures/asphalt_02/nor.jpg",
+      "rough": "textures/asphalt_02/rough.jpg",
+      "disp": "textures/asphalt_02/disp.jpg",
+      "license": "CC0 (Poly Haven)",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "author": "Rob Tuytel",
+      "id": "asphalt_02",
+      "resolution": "2k"
+    },
+    "concrete": {
+      "diff": "textures/brushed_concrete_03/diff.jpg",
+      "nor": "textures/brushed_concrete_03/nor.jpg",
+      "rough": "textures/brushed_concrete_03/rough.jpg",
+      "disp": "textures/brushed_concrete_03/disp.jpg",
+      "license": "CC0 (Poly Haven)",
+      "source": "https://polyhaven.com/a/brushed_concrete_03",
+      "author": "Amal Kumar",
+      "id": "brushed_concrete_03",
+      "resolution": "2k"
+    },
+    "brick": {
+      "diff": "textures/brick_wall_005/diff.jpg",
+      "nor": "textures/brick_wall_005/nor.jpg",
+      "rough": "textures/brick_wall_005/rough.jpg",
+      "disp": "textures/brick_wall_005/disp.jpg",
+      "license": "CC0 (Poly Haven)",
+      "source": "https://polyhaven.com/a/brick_wall_005",
+      "author": "Dario Barresi, Dimitrios Savva",
+      "id": "brick_wall_005",
+      "resolution": "2k"
+    },
+    "tiles": {
+      "diff": "textures/anti_skid_tiles/diff.jpg",
+      "nor": "textures/anti_skid_tiles/nor.jpg",
+      "rough": "textures/anti_skid_tiles/rough.jpg",
+      "disp": "textures/anti_skid_tiles/disp.jpg",
+      "license": "CC0 (Poly Haven)",
+      "source": "https://polyhaven.com/a/anti_skid_tiles",
+      "author": "Amal Kumar",
+      "id": "anti_skid_tiles",
+      "resolution": "2k"
+    }
+  },
+  "models": {
+    "lime_whole": {
+      "file": "models/food_lime_01/food_lime_01_2k.gltf",
+      "license": "CC0 (Poly Haven)",
+      "source": "https://polyhaven.com/a/food_lime_01",
+      "author": "Oliver Harries",
+      "id": "food_lime_01",
+      "resolution": "2k"
+    },
+    "lemon": {
+      "file": "models/lemon/lemon_2k.gltf",
+      "license": "CC0 (Poly Haven)",
+      "source": "https://polyhaven.com/a/lemon",
+      "author": "Kuutti Siitonen",
+      "id": "lemon",
+      "resolution": "2k"
+    }
+  }
+}
