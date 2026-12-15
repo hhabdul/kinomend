@@ -1,7 +1,7 @@
 import { ACTIONS, DRAWINGS_PER_SHOT, redrawPictures, type ActionPreset } from './motion'
 
 /**
- * Where Blender makes Take One's results precise, said once for every AI that drives the studio (the MCP server's
+ * Where Blender makes Kinomend's results precise, said once for every AI that drives the studio (the MCP server's
  * instructions, the Director's brief) and matched against prompts so the studio can point people there too.
  * Shared by the browser, the server and the MCP server; nothing here touches files.
  */
@@ -42,7 +42,7 @@ const redrawCount = () => redrawPictures(DRAWINGS_PER_SHOT[ACTIONS[0].id] ?? 17)
 /** One paragraph for an AI driving the studio: when to reach for Blender instead of plain prompting. */
 export function blenderGuidance(): string {
   return [
-    'Blender makes motion precise. Take One uses Blender (free, on this computer; studio_status says whether it is ready) where prompting alone drifts: limbs, contact and timing.',
+    'Blender makes motion precise. Kinomend uses Blender (free, on this computer; studio_status says whether it is ready) where prompting alone drifts: limbs, contact and timing.',
     `When a request is a character doing a move Action shots know (${actionMoves()}), make an Action shot with action_shot_start instead of generate or a paid video model: Blender sets every pose and the timing, then the user’s ChatGPT plan draws the frames, so the hit lands where it should.`,
     `drawn_by "redraw" is the recommended look (Blender poses, the plan redraws in a hand-drawn style: about ${redrawCount()} plan pictures plus the background, roughly 15 minutes); "blender" is Blender’s own toon frames (fastest, simpler look); "plan" draws every frame on the plan over Blender pose guides (a picture or more per drawing).`,
     'Before you build anything in Blender, with this studio or with a Blender MCP, call blender_skills with a task: it returns the specialist guides (the Blender Skills pack: hard surface, rigging, animation, materials, lighting, cameras, environments, QA) to read first, director first. Follow them, and run the validation checklist before you call a build done. The studio’s own 3D scenes already follow the same guides.',

@@ -95,7 +95,7 @@ export async function makeBeat(rawSpec: unknown, seconds: number, signal?: Abort
     const fade = Math.min(4, length / 4)
     await encode(['-loglevel', 'error', '-stream_loop', '-1', '-i', wav, '-t', length.toFixed(3), '-af', `afade=t=out:st=${(length - fade).toFixed(3)}:d=${fade.toFixed(3)}`, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out], signal, 20 * 60_000, 'music')
     await fs.rm(wav, { force: true })
-    return saveSound(id, out, { endpoint: 'takeone/beat', modelTitle: 'Music maker', prompt: beatTitle(spec), input: { spec, seconds: length }, started })
+    return saveSound(id, out, { endpoint: 'kinomend/beat', modelTitle: 'Music maker', prompt: beatTitle(spec), input: { spec, seconds: length }, started })
   }))
 }
 
@@ -110,7 +110,7 @@ export async function makeEffect(effect: SoundEffectId, signal?: AbortSignal): P
     const out = path.join(dir, '01.m4a')
     await encode(['-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out], signal, 60_000, 'sound effect')
     await fs.rm(wav, { force: true })
-    return saveSound(id, out, { endpoint: 'takeone/effect', modelTitle: 'Sound effect', prompt: fx.label, input: { effect: fx.id }, started })
+    return saveSound(id, out, { endpoint: 'kinomend/effect', modelTitle: 'Sound effect', prompt: fx.label, input: { effect: fx.id }, started })
   })
 }
 
@@ -155,7 +155,7 @@ export async function makeVoice(text: unknown, voice: string | undefined, speed:
     const out = path.join(dir, '01.m4a')
     await encode(['-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out], signal, 5 * 60_000, 'voiceover')
     await fs.rm(wav, { force: true })
-    return saveSound(id, out, { endpoint: 'takeone/voice', modelTitle: 'Voiceover', prompt: words.slice(0, 400), input: { text: words, voice: voice ?? null, speed: speed ?? 'normal' }, started })
+    return saveSound(id, out, { endpoint: 'kinomend/voice', modelTitle: 'Voiceover', prompt: words.slice(0, 400), input: { text: words, voice: voice ?? null, speed: speed ?? 'normal' }, started })
   })
 }
 
@@ -198,6 +198,6 @@ export async function cleanRecording(url: unknown, signal?: AbortSignal): Promis
         throw fail('The recording couldn’t be cleaned up. It’s kept: press Try again.', 500)
       }
     }
-    return saveSound(id, out, { endpoint: 'takeone/recording', modelTitle: 'Recorded voice', prompt: `Voice recorded ${new Date(started).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`, input: { seconds: Math.round(info.seconds * 10) / 10 }, started })
+    return saveSound(id, out, { endpoint: 'kinomend/recording', modelTitle: 'Recorded voice', prompt: `Voice recorded ${new Date(started).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`, input: { seconds: Math.round(info.seconds * 10) / 10 }, started })
   })
 }

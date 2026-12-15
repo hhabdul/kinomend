@@ -35,6 +35,7 @@
 .hero-plan { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: .5rem; font-size: var(--t-foot); color: var(--text-2); }
 .home .dot { display: inline-block; translate: 0 -1px; width: 8px; height: 8px; border-radius: 50%; background: #48484a; }
 .home .dot.on, .home .on > span > .dot { background: var(--ok); box-shadow: 0 0 0 3px #32d74b2e; }
+.home .dot.wait, .home .on.wait > span > .dot { background: var(--warn); box-shadow: none; }
 .home .link-button { color: #6cb4ff; }
 .reel-still { position: absolute; inset: 0 0 0 45%; display: flex; align-items: center; gap: 1rem; padding: 2rem; overflow-x: auto; }
 .reel-frame { flex: none; width: 240px; height: auto; min-height: 0; aspect-ratio: 16 / 10; padding: 0; border-radius: 14px; overflow: hidden; background: var(--card); }

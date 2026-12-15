@@ -5,11 +5,12 @@ import { existsSync, statSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import crossSpawn from 'cross-spawn'
+import { APP_NAME, APP_SLUG, brandEnv, LEGACY } from '../brand'
 
 export type OS = 'mac' | 'windows' | 'linux'
 export const OS_NAME: OS = process.platform === 'darwin' ? 'mac' : process.platform === 'win32' ? 'windows' : 'linux'
-/** Apple's own frameworks (Vision, the Mac type engine, its voices) are used on a Mac; TAKEONE_PORTABLE=1 tries the others. */
-export const USE_APPLE = OS_NAME === 'mac' && process.env.TAKEONE_PORTABLE !== '1'
+/** Apple's own frameworks (Vision, the Mac type engine, its voices) are used on a Mac; KINOMEND_PORTABLE=1 tries the others. */
+export const USE_APPLE = OS_NAME === 'mac' && brandEnv('PORTABLE') !== '1'
 /** What to call this computer in messages ("this Mac", "this PC", "this computer"), matching the screens. */
 export const THIS_COMPUTER = OS_NAME === 'mac' ? 'this Mac' : OS_NAME === 'windows' ? 'this PC' : 'this computer'
 
@@ -17,16 +18,25 @@ const HOME = os.homedir()
 const LOCAL_APP_DATA = process.env.LOCALAPPDATA ?? path.join(HOME, 'AppData', 'Local')
 const APP_DATA = process.env.APPDATA ?? path.join(HOME, 'AppData', 'Roaming')
 
-/** Where Take One installs itself by default: app/, data/, its start script and settings. */
+/** Where a new install of Kinomend goes by default: app/, data/, its start script and settings. */
 export function defaultInstallHome(osName: OS = OS_NAME, home = HOME): string {
-  if (osName === 'mac') return path.join(home, 'Library', 'Application Support', 'Take One')
-  if (osName === 'windows') return path.join(process.env.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local'), 'Take One')
-  return path.join(process.env.XDG_DATA_HOME || path.join(home, '.local', 'share'), 'take-one')
+  return installHomeNamed(APP_NAME, APP_SLUG, osName, home)
 }
 
-/** Where Take One's logs go: the Mac's Logs folder, or logs/ inside the install folder elsewhere. */
+/** Where installs made before the rename live (the installer keeps using that folder, so the library stays put). */
+export function legacyInstallHome(osName: OS = OS_NAME, home = HOME): string {
+  return installHomeNamed(LEGACY.name, LEGACY.slug, osName, home)
+}
+
+function installHomeNamed(name: string, slug: string, osName: OS, home: string): string {
+  if (osName === 'mac') return path.join(home, 'Library', 'Application Support', name)
+  if (osName === 'windows') return path.join(process.env.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local'), name)
+  return path.join(process.env.XDG_DATA_HOME || path.join(home, '.local', 'share'), slug)
+}
+
+/** Where Kinomend's logs go: the Mac's Logs folder, or logs/ inside the install folder elsewhere. */
 export function logDir(installHome: string, osName: OS = OS_NAME, home = HOME): string {
-  return osName === 'mac' ? path.join(home, 'Library', 'Logs', 'Take One') : path.join(installHome, 'logs')
+  return osName === 'mac' ? path.join(home, 'Library', 'Logs', APP_NAME) : path.join(installHome, 'logs')
 }
 
 /**
@@ -45,7 +55,7 @@ export function searchDirs(extra: string[] = [], osName: OS = OS_NAME, envPath =
   return [...own, ...usual, ...envPath.split(delimiter)].filter((p, i, all) => p && all.indexOf(p) === i)
 }
 
-/** The PATH every program Take One starts runs with. */
+/** The PATH every program Kinomend starts runs with. */
 export const searchPath = (extra: string[] = []) => searchDirs(extra).join(path.delimiter)
 
 const isFile = (p: string) => { try { return statSync(p).isFile() } catch { return false } }
@@ -124,8 +134,8 @@ export function openTerminal(command: string, envPath = searchPath()): boolean {
       return true
     }
     if (OS_NAME === 'windows') {
-      // A new console window that stays open after the command, with Take One's PATH.
-      spawn('cmd.exe', ['/d', '/c', 'start', '"Take One"', 'cmd.exe', '/k', `set "PATH=${envPath}" && ${command}`], {
+      // A new console window that stays open after the command, with Kinomend's PATH.
+      spawn('cmd.exe', ['/d', '/c', 'start', '"Kinomend"', 'cmd.exe', '/k', `set "PATH=${envPath}" && ${command}`], {
         stdio: 'ignore', detached: true, windowsVerbatimArguments: true,
       }).unref()
       return true
@@ -146,14 +156,17 @@ export function openTerminal(command: string, envPath = searchPath()): boolean {
   }
 }
 
-/** The background service that keeps Take One running, as each system names it. */
-export const SERVICE = { mac: 'com.takeone.app', linux: 'takeone.service', windows: 'Take One' } as const
+/** The background service that keeps Kinomend running, as each system names it (new installs). */
+export const SERVICE = { mac: 'com.kinomend.app', linux: 'kinomend.service', windows: APP_NAME } as const
 
-/** The command that starts the background service now (it is harmless when it is already running). */
-export function startServiceCommand(osName: OS = OS_NAME, uid = process.getuid?.() ?? 501): [string, string[]] {
-  if (osName === 'mac') return ['launchctl', ['kickstart', `gui/${uid}/${SERVICE.mac}`]]
-  if (osName === 'windows') return ['schtasks', ['/Run', '/TN', SERVICE.windows]]
-  return ['systemctl', ['--user', 'start', SERVICE.linux]]
+/**
+ * The commands that start the background service now, to try in order: the new name, then the name installs from
+ * before the rename registered (updates don't re-register it). Starting one that's already running is harmless.
+ */
+export function startServiceCommands(osName: OS = OS_NAME, uid = process.getuid?.() ?? 501): [string, string[]][] {
+  return [SERVICE, LEGACY.service].map((names): [string, string[]] => osName === 'mac' ? ['launchctl', ['kickstart', `gui/${uid}/${names.mac}`]]
+    : osName === 'windows' ? ['schtasks', ['/Run', '/TN', names.windows]]
+    : ['systemctl', ['--user', 'start', names.linux]])
 }
 
 /**

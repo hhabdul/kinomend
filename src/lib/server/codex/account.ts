@@ -1,6 +1,7 @@
 import 'server-only'
 import { pictureCounts } from './pictureLedger'
 import { picturePause } from './pictureLimit'
+import { mergeLimits } from '@/lib/plan'
 import { existsSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import type { CodexLimits, CodexModel, CodexStatus, CodexWindow } from '../../types'
@@ -56,7 +57,9 @@ function wire() {
     }
     if (n.method === 'account/rateLimits/updated') {
       const snap = (n.params as { rateLimits?: RateSnap }).rateLimits
-      if (snap) { state.limits = toLimits(snap, state.limits?.allowed ?? null); state.limitsAt = Date.now() }
+      // A rolling update: merged into the last full read, which still runs on its own schedule (only a full read
+      // says whether the plan is allowed again).
+      if (snap) state.limits = mergeLimits(state.limits, toLimits(snap, null))
     }
   })
 }

@@ -5,6 +5,8 @@ import type { Field } from '@/lib/types'
 const LABELS: Record<string, string> = {
   square_hd: 'Square HD', square: 'Square', portrait_4_3: 'Portrait 3:4', portrait_16_9: 'Portrait 9:16',
   landscape_4_3: 'Landscape 4:3', landscape_16_9: 'Landscape 16:9', auto: 'Auto', adaptive: 'Auto',
+  // File formats are written in capitals ("Png" read as a typo).
+  png: 'PNG', jpeg: 'JPEG', jpg: 'JPG', webp: 'WebP', gif: 'GIF', mp4: 'MP4', mov: 'MOV', webm: 'WebM', mp3: 'MP3', wav: 'WAV', flac: 'FLAC', aac: 'AAC', opus: 'Opus', pcm: 'PCM',
 }
 
 export function optionLabel(field: Field, o: string | number): string {

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { actionFor } from '@/lib/blender-guide'
 import { Icon } from '../Icon'
 
-const key = (id: string) => `takeone.tip.action.${id}`
+const key = (id: string) => `kinomend.tip.action.${id}`
 const listeners = new Set<() => void>()
 /** Tips hidden this visit, so a browser that can't store them still keeps them hidden until a reload. */
 const dismissedNow = new Set<string>()

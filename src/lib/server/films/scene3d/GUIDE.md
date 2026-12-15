@@ -1,4 +1,4 @@
-# Writing a scene with the Take One kit
+# Writing a scene with the Kinomend kit
 
 A scene script builds and animates one shot. It runs in Blender (Python) with these names ready to use:
 `k` (the kit), `bpy`, `bmesh`, `math`, `random`, `Vector`, `Euler`, `SHOT` (the shot's words), `CAST` (figure specs by

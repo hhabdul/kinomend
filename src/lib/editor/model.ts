@@ -9,7 +9,7 @@ import { beatCuts, cleanTrack, copySound, emptySound, newTrackId, timelineBeats,
 import { isMarkerColor, newMarkerId, sortMarkers, MARKER_NAME_MAX, MAX_MARKERS, type Marker, type MarkerColor } from './marks'
 
 /** The library "model" for videos exported from the editor. */
-export const EDITOR_ENDPOINT = 'take-one/editor'
+export const EDITOR_ENDPOINT = 'kinomend/editor'
 
 export type SourceKind = 'video' | 'image'
 

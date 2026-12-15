@@ -16,7 +16,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
 
-public static class TakeOneSandbox {
+public static class KinomendSandbox {
   [StructLayout(LayoutKind.Sequential)]
   struct SECURITY_CAPABILITIES { public IntPtr AppContainerSid; public IntPtr Capabilities; public uint CapabilityCount; public uint Reserved; }
 
@@ -94,7 +94,7 @@ public static class TakeOneSandbox {
   /// Makes the container for one run and returns its SID as text (S-1-15-2-...).
   public static string Sid(string name) {
     IntPtr sid;
-    int hr = CreateAppContainerProfile(name, "Take One 3D scene", "Renders one 3D film scene with no network and no access to your files.", IntPtr.Zero, 0, out sid);
+    int hr = CreateAppContainerProfile(name, "Kinomend 3D scene", "Renders one 3D film scene with no network and no access to your files.", IntPtr.Zero, 0, out sid);
     if (hr == AlreadyExists) hr = DeriveAppContainerSidFromAppContainerName(name, out sid);
     if (hr != 0) throw new Win32Exception(hr);
     IntPtr text;
@@ -168,21 +168,21 @@ function Grant([string]$Folder, [string]$Sid, [string]$Rights, [bool]$Required) 
   }
 }
 
-$name = 'TakeOne.Scene3d.' + [guid]::NewGuid().ToString('N').Substring(0, 16)
+$name = 'Kinomend.Scene3d.' + [guid]::NewGuid().ToString('N').Substring(0, 16)
 $granted = @()
 $code = 70
 try {
-  $sid = [TakeOneSandbox]::Sid($name)
+  $sid = [KinomendSandbox]::Sid($name)
   if ($Check) {
     $cmd = Join-Path $env:SystemRoot 'System32\cmd.exe'
-    $code = [TakeOneSandbox]::Run($name, $cmd, '"' + $cmd + '" /d /c exit 0', $env:SystemRoot)
+    $code = [KinomendSandbox]::Run($name, $cmd, '"' + $cmd + '" /d /c exit 0', $env:SystemRoot)
   } elseif (-not $Job) {
     throw 'Give -Job <sandbox.json> or -Check.'
   } else {
     $cfg = Get-Content -Raw -LiteralPath $Job | ConvertFrom-Json
     foreach ($f in $cfg.read) { Grant $f $sid 'RX' $false; $granted += $f }
     foreach ($f in $cfg.write) { Grant $f $sid 'M' $true; $granted += $f }
-    $code = [TakeOneSandbox]::Run($name, $cfg.exe, $cfg.commandLine, $cfg.cwd)
+    $code = [KinomendSandbox]::Run($name, $cfg.exe, $cfg.commandLine, $cfg.cwd)
   }
 } catch {
   [Console]::Error.WriteLine("The Windows sandbox for 3D scenes failed: $($_.Exception.Message)")
@@ -190,6 +190,6 @@ try {
 } finally {
   # The grants and the container go with the run.
   foreach ($f in $granted) { & icacls.exe $f /remove:g "*$sid" /Q | Out-Null }
-  [TakeOneSandbox]::Delete($name)
+  [KinomendSandbox]::Delete($name)
 }
 exit $code

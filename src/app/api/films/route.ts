@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const paid = paidSteps(brief)
     if (paid.length && await planOnly()) {
       const words = inWords(paid)
-      return Response.json({ error: `${words[0].toUpperCase()}${words.slice(1)} ${paid.length > 1 ? 'are' : 'is'} charged per run, and Take One is set to use your plans only. Choose “Included in plan”, the computer’s narrator and no composed music, or change that in Settings.` }, { status: 403 })
+      return Response.json({ error: `${words[0].toUpperCase()}${words.slice(1)} ${paid.length > 1 ? 'are' : 'is'} charged per run, and Kinomend is set to use your plans only. Choose “Included in plan”, the computer’s narrator and no composed music, or change that in Settings.` }, { status: 403 })
     }
     if (!(await writerReady())) return Response.json({ error: await planOnly() ? 'Connect your ChatGPT plan in Settings so the studio can write the film.' : 'Connect your ChatGPT plan or add an OpenRouter or fal key in Settings so the studio can write the film.' }, { status: 400 })
     const film = newFilm(brief)

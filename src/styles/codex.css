@@ -86,7 +86,7 @@ button.wide, .button.wide { width: 100%; }
 
 .dr-history {
   position: absolute; z-index: 5; top: calc(100% + 6px); left: .5rem; right: .5rem; max-height: min(60vh, 440px); overflow: auto;
-  display: grid; gap: 2px; margin: 0; padding: .35rem; list-style: none; border-radius: 16px; background: var(--card-raised); border: 1px solid var(--hairline-soft); box-shadow: var(--shadow-2);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: .35rem; list-style: none; border-radius: 16px; background: var(--card-raised); border: 1px solid var(--hairline-soft); box-shadow: var(--shadow-2);
   animation: rise var(--t-med) var(--ease-out);
 }
 .dr-history > li { display: grid; }
@@ -97,7 +97,8 @@ button.wide, .button.wide { width: 100%; }
 .dr-history-row { display: flex; align-items: center; gap: .2rem; border-radius: 10px; }
 .dr-history-row.current { background: var(--fill); }
 .dr-history-row > button:first-child { flex: 1; min-width: 0; justify-content: space-between; gap: .8rem; }
-.dr-history-row .t { overflow: hidden; text-overflow: ellipsis; }
+.dr-history-row .t { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+.dr-history-row .t + .faint { flex: none; }
 .dr-history-row .icon-button { opacity: .55; }
 .dr-history-row .icon-button:hover, .dr-history-row .icon-button:focus-visible { opacity: 1; }
 .dr-history-empty { margin: 0; padding: .6rem .8rem; }
@@ -159,8 +160,13 @@ button.wide, .button.wide { width: 100%; }
 .dr-box-row .grow { flex: 1; }
 .dr-box-row > * { flex: none; }
 .dr-box-row > .dr-select { flex: 0 1 auto; min-width: 0; }
+/* When the row is tight, the long service name gives way; the short effort and model words stay whole. */
+.dr-box-row > .dr-select ~ .dr-select { flex-shrink: 0; }
 .dr-box-row .icon-button.on { background: var(--fill); color: var(--text); }
-.dr-select { width: auto; min-height: 32px; height: 32px; padding: 0 1.6rem 0 .65rem; border: 0; border-radius: var(--r-pill); background-color: transparent; color: var(--text-2); font-size: var(--t-foot); font-weight: 500; box-shadow: none; max-width: 9.5rem; text-overflow: ellipsis; }
+.dr-select { width: auto; min-height: 32px; height: 32px; padding: 0 1.6rem 0 .65rem; border: 0; border-radius: var(--r-pill); background-color: transparent; color: var(--text-2); font-size: var(--t-foot); font-weight: 500; box-shadow: none; max-width: 9.5rem; text-overflow: ellipsis; field-sizing: content; appearance: none;
+  /* A drawn chevron: the native one sits outside the width field-sizing gives the chosen option, cutting off even "Quick". */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right .5rem center; background-size: 12px 12px; }
 .dr-select:hover { background-color: var(--fill); }
 .dr-send { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; background: var(--primary-bg); color: var(--primary-fg); }
 .dr-send:hover { background: var(--primary-hover); }
@@ -216,7 +222,7 @@ button.wide, .button.wide { width: 100%; }
   @keyframes dr-up { from { opacity: 0; transform: translateY(24px); } }
   .dr-head { min-height: 56px; }
   .dr-select, .dr-send, .dr-box-row .icon-button { min-height: 44px; height: 44px; }
-  .dr-select { font-size: 16px; }
+  .dr-select { font-size: 16px; padding: 0 1.3rem 0 .5rem; background-position: right .4rem center; }
   .dr-send { width: 44px; min-width: 44px; }
   .dr-history button, .dr-suggest button { min-height: 48px; }
   .dr-history-row .icon-button { opacity: 1; }

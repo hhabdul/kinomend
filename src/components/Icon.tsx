@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react'
+import { useId, type SVGProps } from 'react'
 
 /** A small, consistent line-icon set (1.6px strokes, 24px grid). */
 const PATHS: Record<string, string> = {
@@ -82,14 +82,38 @@ export function Icon({ name, ...props }: { name: IconName } & SVGProps<SVGSVGEle
   )
 }
 
-/** The brand mark: an app-icon square, a lens ring, and one signal-orange record light. */
+/**
+ * The brand mark, "the Pin": a steel needle whose eye is a play button, threaded with gold, on an ink tile. This is the
+ * bold small version of the app icon (scripts/brand/pin.mjs), which reads at header and badge sizes.
+ */
 export function BrandMark(props: SVGProps<SVGSVGElement>) {
+  // Gradient ids must be unique on the page: the mark can appear more than once.
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const url = (name: string) => `url(#${id}${name})`
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" {...props}>
-      <rect width="64" height="64" rx="15" fill="var(--primary-bg, #1d1d1f)" />
-      <circle cx="30" cy="34" r="15" fill="none" stroke="var(--primary-fg, #fff)" strokeWidth="5" />
-      <circle cx="30" cy="34" r="5.5" fill="var(--primary-fg, #fff)" />
-      <circle cx="50" cy="14" r="5" fill="var(--accent, #ff6a00)" />
+    <svg viewBox="0 0 512 512" aria-hidden="true" {...props}>
+      <defs>
+        <radialGradient id={`${id}ink`} cx=".3" cy=".22" r="1">
+          <stop offset="0" stopColor="#2e2a26" /><stop offset=".6" stopColor="#171513" /><stop offset="1" stopColor="#0c0b0a" />
+        </radialGradient>
+        <linearGradient id={`${id}gold`} gradientUnits="userSpaceOnUse" x1="300" y1="70" x2="470" y2="440">
+          <stop offset="0" stopColor="#ffe2a3" /><stop offset=".3" stopColor="#ffab42" /><stop offset=".68" stopColor="#ff6a00" /><stop offset="1" stopColor="#c04c00" />
+        </linearGradient>
+        <linearGradient id={`${id}steel`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#a69e92" /><stop offset=".3" stopColor="#f4efe6" /><stop offset=".45" stopColor="#fff" /><stop offset=".62" stopColor="#e2dbcf" /><stop offset="1" stopColor="#8e867b" />
+        </linearGradient>
+        <clipPath id={`${id}eye`}><polygon points={PIN_EYE} /></clipPath>
+      </defs>
+      <rect width="512" height="512" rx="115" fill={url('ink')} />
+      {/* A faint inner edge, so the dark tile still has a shape on a dark header. */}
+      <rect x="6" y="6" width="500" height="500" rx="109" fill="none" stroke="#fff" strokeOpacity=".16" strokeWidth="12" />
+      <path d="M386 102 C448 96 462 176 426 236 C394 290 404 362 452 396" fill="none" stroke={url('gold')} strokeWidth="30" strokeLinecap="round" />
+      <path d={PIN_NEEDLE} transform="translate(236 272) rotate(35) scale(1.95 1.2)" fill={url('steel')} />
+      <polygon points={PIN_EYE} fill="#100f0e" stroke="#100f0e" strokeWidth="10" strokeLinejoin="round" />
+      <path d="M318 128 L392 106" clipPath={url('eye')} stroke={url('gold')} strokeWidth="22" />
     </svg>
   )
 }
+
+const PIN_NEEDLE = 'M0 212 C4 140 18 20 20 -96 C22 -128 30 -140 30 -166 C30 -196 16 -214 0 -214 C-16 -214 -30 -196 -30 -166 C-30 -140 -22 -128 -20 -96 C-18 20 -4 140 0 212 Z'
+const PIN_EYE = '333,72 333,138 383,105'

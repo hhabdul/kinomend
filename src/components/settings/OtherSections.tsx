@@ -97,12 +97,15 @@ export function Spending() {
   const { here } = useComputer()
   const { settings, reloadSettings, spend, toast } = useApp()
   const [custom, setCustom] = useState('')
-  const [busy, setBusy] = useState<null | 'limit' | 'links' | 'plans'>(null)
+  // Each control waits on its own save only: opening the private link can take 45 s and shouldn't lock the rest.
+  const [busy, setBusy] = useState<Partial<Record<'limit' | 'links' | 'plans', boolean>>>({})
+  // Which way the links are being switched, so only opening the private link says it can take a while.
+  const [linksTo, setLinksTo] = useState<'provider' | 'tunnel' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const limit = settings?.dailyBudget ?? 0
-  const save = async (what: NonNullable<typeof busy>, patch: Record<string, unknown>, done: string) => {
-    setBusy(what); setError(null)
-    try { await api.saveSettings(patch); await reloadSettings(); toast({ text: done }); return true } catch (e) { setError((e as Error).message); return false } finally { setBusy(null) }
+  const save = async (what: keyof typeof busy, patch: Record<string, unknown>, done: string) => {
+    setBusy(b => ({ ...b, [what]: true })); setError(null)
+    try { await api.saveSettings(patch); await reloadSettings(); toast({ text: done }); return true } catch (e) { setError((e as Error).message); return false } finally { setBusy(b => ({ ...b, [what]: false })) }
   }
   const setLimit = (n: number) => save('limit', { dailyBudget: n }, n ? `Daily limit set to ${formatUsd(n)}.` : 'No daily limit.')
   return (
@@ -119,8 +122,8 @@ export function Spending() {
         <button
           // Not disabled while saving: that would drop keyboard focus. A press while busy is ignored instead.
           className="switch" role="switch" aria-checked={!!settings?.planOnly} aria-label="Use my plans only" aria-describedby="plans-only-help"
-          aria-disabled={!settings || !!busy || undefined} aria-busy={busy === 'plans' || undefined}
-          onClick={() => !settings || busy ? undefined : void save('plans', { planOnly: !settings?.planOnly }, settings?.planOnly ? 'Paid models can run again.' : 'Plans only. Nothing will be charged per run.')}
+          aria-disabled={!settings || busy.plans || undefined} aria-busy={busy.plans || undefined}
+          onClick={() => !settings || busy.plans ? undefined : void save('plans', { planOnly: !settings?.planOnly }, settings?.planOnly ? 'Paid models can run again.' : 'Plans only. Nothing will be charged per run.')}
         />
       </div>
       <div className="spend-figures num">
@@ -132,25 +135,27 @@ export function Spending() {
         <h3>Daily limit</h3>
         <p className="help">The studio stops before a run would take today’s estimated spend over this.</p>
         <div className="chip-row" role="group" aria-label="Daily limit">
-          <button className="chip" aria-pressed={!limit} disabled={!!busy} onClick={() => void setLimit(0)}>No limit</button>
-          {LIMITS.map(n => <button key={n} className="chip" aria-pressed={limit === n} disabled={!!busy} onClick={() => void setLimit(n)}>{formatUsd(n)}</button>)}
+          <button className="chip" aria-pressed={!limit} disabled={busy.limit} onClick={() => void setLimit(0)}>No limit</button>
+          {LIMITS.map(n => <button key={n} className="chip" aria-pressed={limit === n} disabled={busy.limit} onClick={() => void setLimit(n)}>{formatUsd(n)}</button>)}
           <form className="custom-limit" onSubmit={async e => { e.preventDefault(); const n = Number(custom); if (Number.isFinite(n) && n >= 0 && await setLimit(n)) setCustom('') }}>
             <input aria-label="Custom daily limit in dollars" inputMode="decimal" placeholder={limit && !LIMITS.includes(limit) ? String(limit) : 'Other'} value={custom} onChange={e => setCustom(e.target.value.replace(/[^\d.]/g, ''))} />
-            {custom && <button className="secondary" type="submit" disabled={!!busy}>Set</button>}
+            {custom && <button className="secondary" type="submit" disabled={busy.limit}>Set</button>}
           </form>
         </div>
       </div>
 
       <div className="setting-block">
         <h3>Links to your files</h3>
-        <p className="help">
-          {settings?.publicLinks === 'tunnel'
+        <p className="help" aria-live="polite">
+          {busy.links && linksTo === 'tunnel'
+            ? 'Opening a private link. This can take up to 45 seconds.'
+            : settings?.publicLinks === 'tunnel'
             ? 'Private tunnel: models get a signed link to one file that expires after 6 hours. Nothing is copied to a provider.'
             : 'Models that need a link get a copy in the provider’s storage, or the file inline.'}
         </p>
         <div className="segmented" role="group" aria-label="Links to your files">
-          <button aria-pressed={settings?.publicLinks !== 'tunnel'} disabled={!!busy} onClick={() => void save('links', { publicLinks: 'provider' }, 'Files go to provider storage when a model needs a link.')}>Provider storage</button>
-          <button aria-pressed={settings?.publicLinks === 'tunnel'} disabled={!!busy} onClick={() => void save('links', { publicLinks: 'tunnel' }, `Private tunnel open. Your files stay on ${here}.`)}>{busy === 'links' && settings?.publicLinks !== 'tunnel' ? <span className="spinner" /> : null}Private tunnel</button>
+          <button aria-pressed={settings?.publicLinks !== 'tunnel'} disabled={busy.links} onClick={() => { setLinksTo('provider'); void save('links', { publicLinks: 'provider' }, 'Files go to provider storage when a model needs a link.') }}>Provider storage</button>
+          <button aria-pressed={settings?.publicLinks === 'tunnel'} disabled={busy.links} onClick={() => { setLinksTo('tunnel'); void save('links', { publicLinks: 'tunnel' }, `Private tunnel open. Your files stay on ${here}.`) }}>{busy.links && linksTo === 'tunnel' ? <span className="spinner" /> : null}Private tunnel</button>
         </div>
       </div>
       {error && <p className="inline-error" role="alert">{error}</p>}

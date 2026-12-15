@@ -99,7 +99,7 @@ export const editorApi = {
 export const stripUrl = (ref: string) => `/api/editor/strip?ref=${encodeURIComponent(ref)}`
 export const waveUrl = (ref: string) => `/api/editor/wave?ref=${encodeURIComponent(ref)}`
 
-const LAST = 'takeone.editor.last'
+const LAST = 'kinomend.editor.last'
 export const lastProject = {
   get: () => { try { return localStorage.getItem(LAST) } catch { return null } },
   set: (id: string | null) => { try { if (id) localStorage.setItem(LAST, id); else localStorage.removeItem(LAST) } catch { /* private mode */ } },

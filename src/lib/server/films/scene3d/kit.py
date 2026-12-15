@@ -1,4 +1,4 @@
-"""The Take One scene kit: what a plan film's 3D shot is built with (Blender 4.2+, EEVEE, headless).
+"""The Kinomend scene kit: what a plan film's 3D shot is built with (Blender 4.2+, EEVEE, headless).
 
 A scene script (written by Codex for one shot) gets `k` (this kit), `bpy`, `bmesh`, `math`, `random`, `Vector`,
 `Euler`, `SHOT` (the shot's words), `CAST` (the film's figures), `FPS` and `FRAMES`. It builds the set, places the

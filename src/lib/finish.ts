@@ -5,7 +5,7 @@
  */
 
 /** The endpoint id finished videos are saved under (no provider, no cost). */
-export const FINISH_ENDPOINT = 'take-one/finish'
+export const FINISH_ENDPOINT = 'kinomend/finish'
 
 export type LockWhen = 'all' | 'start' | 'end'
 export type TextWhen = 'all' | 'end'

@@ -88,14 +88,14 @@ function brewManaged(id: ToolId, bin: string | null): boolean {
   try { return !!bin && realpathSync(bin).includes(`${path.sep}Cellar${path.sep}`) } catch { return false }
 }
 
-/** Whether Take One can update this tool here: Homebrew's on a Mac, its own Blender, or winget's ffmpeg on Windows. */
+/** Whether Kinomend can update this tool here: Homebrew's on a Mac, its own Blender, or winget's ffmpeg on Windows. */
 function canUpdate(id: ToolId, bin: string | null): boolean {
   if (OS_NAME === 'mac') return brewManaged(id, bin)
   if (id === 'blender') return isOwnBlender(bin)
   return OS_NAME === 'windows' && !!which('winget') && !!bin && /[\\/]WinGet[\\/]/i.test(bin)
 }
 
-/** One tool: what's installed, the newest release, and whether Take One can update it for you. */
+/** One tool: what's installed, the newest release, and whether Kinomend can update it for you. */
 export async function toolUpdateStatus(id: ToolId, fresh = false): Promise<ToolStatus> {
   let version: string | null = null
   let bin: string | null = null
@@ -134,7 +134,7 @@ function updater(id: ToolId): { file: string; args: string[]; env: NodeJS.Proces
     return { file: brew, args: id === 'blender' ? ['upgrade', '--cask', 'blender'] : ['upgrade', 'ffmpeg'], env: { ...toolEnv(), NONINTERACTIVE: '1' }, name: 'Homebrew' }
   }
   const winget = OS_NAME === 'windows' && id === 'ffmpeg' ? which('winget') : null
-  if (!winget) throw new Error(`Take One can’t update ${NAMES[id]} on this computer. Update it the way you installed it.`)
+  if (!winget) throw new Error(`Kinomend can’t update ${NAMES[id]} on this computer. Update it the way you installed it.`)
   return {
     file: winget, name: 'winget', env: toolEnv(),
     args: ['upgrade', '--id', 'Gyan.FFmpeg', '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity'],
@@ -149,7 +149,7 @@ export function updateTool(id: ToolId, auto = false): void {
   if (state.busy[id]) return
   const target = state.latest[id]?.version ?? null
   if (id === 'blender' && OS_NAME !== 'mac') {
-    // Take One's own copy: the newest release from blender.org, installed beside the old one.
+    // Kinomend's own copy: the newest release from blender.org, installed beside the old one.
     if (!auto) { state.error[id] = null; delete state.failed[id] }
     state.busy[id] = true
     void installBlenderDownload().then(ok => {

@@ -75,7 +75,7 @@ async function admit(body: GenerateBody): Promise<Job> {
   try {
     const settings = await getSettings()
     if (settings.dailyBudget && settings.dailyBudget > 0) {
-      if (body.estCost == null) throw err(`Take One can’t price this model, so it can’t keep it within your ${formatUsd(settings.dailyBudget)} daily limit. Pick a model with a price, or turn the limit off in Settings.`, 402)
+      if (body.estCost == null) throw err(`Kinomend can’t price this model, so it can’t keep it within your ${formatUsd(settings.dailyBudget)} daily limit. Pick a model with a price, or turn the limit off in Settings.`, 402)
       const next = (await committedToday()) + body.estCost
       if (next > settings.dailyBudget) {
         throw err(`This would take today’s spend to ${formatUsd(next)}, over your ${formatUsd(settings.dailyBudget)} daily limit (runs still going count too). Raise the limit in Settings to continue.`, 402)

@@ -1,4 +1,4 @@
-"""Photoreal product pieces for the Take One scene kit (Blender 4.2+, Cycles).
+"""Photoreal product pieces for the Kinomend scene kit (Blender 4.2+, Cycles).
 
 Installed into kit.py with `product.install(kit)`, so a scene script uses them as `k.can(...)`, `k.droplets(...)`, ...
 They build real geometry to real dimensions (a 473 mL aluminium can is 66.2 mm across and 157.5 mm tall, with a

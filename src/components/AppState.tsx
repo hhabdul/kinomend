@@ -2,6 +2,7 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '@/lib/client/api'
+import { planAllowance } from '@/lib/plan'
 import type { FinishSettings } from '@/lib/finish'
 import type { CastMember, CodexStatus, Job, PublicSettings, Spend } from '@/lib/types'
 
@@ -60,8 +61,8 @@ export type SettingsSection = 'plans' | 'keys' | 'director' | 'spending' | 'look
 
 export type Handoff = { id: number; mode: Job['mode']; endpoint?: string; prompt?: string; input?: Record<string, unknown>; media?: { field?: string; url: string }[] }
 
-const DOCK = 'takeone.editor.dock'
-const DIRECTOR = 'takeone.director.open'
+const DOCK = 'kinomend.editor.dock'
+const DIRECTOR = 'kinomend.director.open'
 
 const Ctx = createContext<AppState | null>(null)
 
@@ -106,7 +107,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTimeout(() => dismiss(id), t.action ? 6500 : t.tone === 'error' ? 7000 : 3800)
   }, [dismiss])
 
-  const reloadSettings = useCallback(async () => { try { setSettings(await api.settings()) } catch { /* shown by status bar */ } }, [])
+  // Saves can overlap (a 45-second private link and a quick switch): only the newest read is shown.
+  const settingsRead = useRef(0)
+  const reloadSettings = useCallback(async () => {
+    const mine = ++settingsRead.current
+    try { const s = await api.settings(); if (mine === settingsRead.current) setSettings(s) } catch { /* shown by status bar */ }
+  }, [])
   const reloadCodex = useCallback(async (fresh = false) => {
     try { const s = await api.codex.status(fresh); setCodex(s); return s } catch { return null }
   }, [])
@@ -159,6 +165,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const timer = setInterval(() => { if (!document.hidden) void reloadCodex() }, 60_000)
     return () => { alive = false; clearInterval(timer) }
   }, [reloadCodex])
+
+  // At the limit, read the plan fresh just after it should be back, so no screen keeps a reset time that has passed.
+  const allowance = planAllowance(codex?.limits)
+  const backAt = allowance?.atLimit ? allowance.resetsAt : null
+  useEffect(() => {
+    if (!backAt) return
+    const timer = setTimeout(() => { void reloadCodex(true) }, Math.min(Math.max(backAt - Date.now(), 0) + 5000, 2 ** 31 - 1))
+    return () => clearTimeout(timer)
+  }, [backAt, reloadCodex])
 
   // Poll fal (through our server) while anything is rendering.
   const activeCount = jobs.filter(j => j.status === 'queued' || j.status === 'running').length

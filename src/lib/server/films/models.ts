@@ -50,7 +50,7 @@ export function voiceInput(text: string, voice: string) {
   return { endpoint: PICKS.voice, input: { text, voice, stability: 0.55, similarity_boost: 0.8, seed: 7, output_format: 'mp3_44100_192', apply_text_normalization: 'auto' } }
 }
 
-/** One take of music, up to 10 minutes; longer films loop it with crossfades. */
+/** A music track, up to 10 minutes; longer films loop it with crossfades. */
 export const musicSeconds = (film: number) => Math.max(30, Math.min(600, Math.ceil(film)))
 
 export function musicInput(prompt: string, seconds: number) {

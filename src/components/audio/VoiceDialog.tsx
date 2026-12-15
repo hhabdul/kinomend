@@ -7,8 +7,8 @@ import { Icon } from '../Icon'
 import { onRovingKeys, rovingTab } from '../roving'
 
 type Tab = 'type' | 'record'
-const TAB_KEY = 'takeone.voice.tab'
-const VOICE_KEY = 'takeone.voice.pick'
+const TAB_KEY = 'kinomend.voice.tab'
+const VOICE_KEY = 'kinomend.voice.pick'
 const SPEEDS: { id: VoiceSpeed; label: string }[] = [{ id: 'slow', label: 'Slower' }, { id: 'normal', label: 'Normal' }, { id: 'fast', label: 'Faster' }]
 const isMac = () => typeof navigator !== 'undefined' && /Mac/.test(navigator.userAgent)
 
@@ -323,7 +323,7 @@ function RecordVoice({ onMade, at, atText, busy, setBusy, onStart, onStop }: {
 
   const start = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      toast({ text: 'This browser can’t record sound. Open Take One in Chrome, Edge or Safari.', tone: 'error' })
+      toast({ text: 'This browser can’t record sound. Open Kinomend in Chrome, Edge or Safari.', tone: 'error' })
       return
     }
     setState('asking')

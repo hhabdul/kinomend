@@ -10,6 +10,15 @@ import { useApp } from './AppState'
 import { Dialog } from './Chrome'
 import { Icon } from './Icon'
 
+/** What an endpoint makes, in words, so same-named endpoints can be told apart. */
+const KIND: Record<string, string> = {
+  'text-to-image': 'image', 'image-to-image': 'edit', 'text-to-video': 'video', 'image-to-video': 'picture to video',
+  'reference-to-video': 'references to video', 'video-to-video': 'video edit', 'text-to-speech': 'voice', 'text-to-audio': 'sound',
+  'audio-to-video': 'talking video', 'video-to-audio': 'sound for a video', 'edit-image': 'edit',
+}
+/** The endpoint's own name when it says more than its category (a reference-to-video endpoint is filed as image-to-video). */
+const kindOf = (m: CatalogModel) => KIND[m.id.split('/').at(-1) ?? ''] ?? KIND[m.category] ?? m.category.replace(/-/g, ' ')
+
 type Item = { group: string; label: string; hint?: string; run: () => void }
 
 export function CommandPalette() {
@@ -47,12 +56,47 @@ export function CommandPalette() {
       modelItems.push({ group: 'Recommended models', label: `${p.name}`, hint: `${p.maker}, ${p.mode}`, run: go(`/${p.mode}?model=${encodeURIComponent(p.id)}`) })
     }
     if (needle.length > 1) {
+      // A model often has several endpoints under one name (from words, from a picture, from references), and fal,
+      // Higgsfield and OpenRouter may sell the same one, so the kind is said in words. A picture
+      // endpoint paired with a words one is left out, since the studio switches to it when a picture is attached. The
+      // price leads the hint so a narrow screen keeps it.
+      const byId = new Map(models.map(m => [m.id, m]))
+      const pairOf = (m: CatalogModel) => {
+        const pair = m.withImage ? byId.get(m.withImage) : undefined
+        return pair && modeForCategory(pair.category) === modeForCategory(m.category) ? pair : undefined
+      }
+      const paired = new Set(models.flatMap(m => pairOf(m)?.id ?? []))
+      // Rows are grouped by name and kind. Where fal sells it, fal's endpoints stand for the group (another service
+      // selling the same name is the same model); a service's own endpoints in one group are different models (sizes,
+      // tiers) and each keeps its row, told apart by the part of its id that differs.
+      const groups = new Map<string, { m: CatalogModel; mode: string }[]>()
       for (const m of models) {
-        if (picked.has(m.id)) continue
+        if (picked.has(m.id) || paired.has(m.id)) continue
         const mode = modeForCategory(m.category)
-        if (!mode || !match(`${m.title} ${m.id} ${m.lab ?? ''} ${m.category}`)) continue
-        const price = m.pricing.base ? `${formatUsd(m.pricing.base)} ${unitLabel(m.pricing.unit)}` : m.category
-        modelItems.push({ group: 'All models', label: m.title, hint: `${m.lab ?? m.id.split('/')[0]}, ${price}`, run: go(`/${mode}?model=${encodeURIComponent(m.id)}`) })
+        const pair = pairOf(m)
+        if (!mode || !match(`${m.title} ${m.id} ${m.lab ?? ''} ${m.category} ${pair ? `${pair.title} ${pair.id}` : ''}`)) continue
+        const key = `${m.title.toLowerCase()}|${kindOf(m)}`
+        groups.set(key, [...(groups.get(key) ?? []), { m, mode }])
+      }
+      const provider = (m: CatalogModel) => m.provider ?? 'fal'
+      const parts = (m: CatalogModel) => m.id.replace(/^[a-z]+:/, '').split('/').filter(x => !KIND[x] && x !== 'fal-ai').map(x => x.replace(/-/g, ' '))
+      const rows: { m: CatalogModel; mode: string; variant: string }[] = []
+      for (const group of groups.values()) {
+        const lead = group.some(r => provider(r.m) === 'fal') ? 'fal' : provider(group[0].m)
+        const kept = group.filter(r => provider(r.m) === lead)
+        const ids = kept.map(r => parts(r.m))
+        for (const [i, r] of kept.entries()) {
+          const mine = ids[i]
+          let same = 0
+          while (kept.length > 1 && same < mine.length - 1 && ids.every(g => g[same] === mine[same])) same++
+          rows.push({ ...r, variant: kept.length > 1 ? mine.slice(same).join(' ') : '' })
+        }
+      }
+      for (const { m, mode, variant } of rows) {
+        const price = m.pricing.base ? `${formatUsd(m.pricing.base)} ${unitLabel(m.pricing.unit)}` : ''
+        const kind = kindOf(m)
+        const what = [variant, kind].filter(Boolean).join(' ')
+        modelItems.push({ group: 'All models', label: m.title, hint: !price ? what : price.endsWith(` ${what}`) ? price : `${price}, ${what}`, run: go(`/${mode}?model=${encodeURIComponent(m.id)}`) })
         if (modelItems.length > 40) break
       }
     }

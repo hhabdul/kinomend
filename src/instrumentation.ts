@@ -1,7 +1,7 @@
 /**
  * Runs once when the studio's server starts. Films and action shots that were being made when it last stopped pick up
  * where they left off (every step is saved, and runs already sent to a service are waited on, not resent). Then the
- * tools the studio uses (Blender, ffmpeg and the AI apps), and an installed Take One itself, are kept on their newest
+ * tools the studio uses (Blender, ffmpeg and the AI apps), and an installed Kinomend itself, are kept on their newest
  * releases: checked every six hours and updated only while nothing is being made.
  */
 export async function register() {
@@ -29,7 +29,7 @@ export async function register() {
     try {
       const { keepAppCurrent } = await import('./lib/server/update')
       await keepAppCurrent(Date.now() - bootedAt)
-    } catch (e) { console.error('[update] keeping Take One current failed:', e) }
+    } catch (e) { console.error('[update] keeping Kinomend current failed:', e) }
   }
   setTimeout(() => { void keepCurrent() }, 2 * 60_000).unref?.()
   setInterval(() => { void keepCurrent() }, 30 * 60_000).unref?.()

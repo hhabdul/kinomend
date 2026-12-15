@@ -6,17 +6,18 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { OS_NAME, THIS_COMPUTER, type OS } from '../platform'
 import { DATA_DIR } from '../store'
+import { brandEnv } from '../../brand'
 
 const run = promisify(execFile)
 
 export type BlenderInfo = { path: string; version: string }
 
-/** Where Take One keeps the Blender it downloads itself on Windows and Linux: one folder per version. */
+/** Where Kinomend keeps the Blender it downloads itself on Windows and Linux: one folder per version. */
 export const OWN_BLENDER_DIR = path.join(DATA_DIR, 'tools', 'blender')
 
 const subdirs = (dir: string) => { try { return readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name) } catch { return [] } }
 
-/** The Blenders Take One downloaded: <dir>/<version>/<blender.org folder>/blender (blender.exe on Windows). */
+/** The Blenders Kinomend downloaded: <dir>/<version>/<blender.org folder>/blender (blender.exe on Windows). */
 export function ownBlenders(dir = OWN_BLENDER_DIR, osName: OS = OS_NAME): string[] {
   const exe = osName === 'windows' ? 'blender.exe' : 'blender'
   const join = osName === 'windows' ? path.win32.join : path.posix.join
@@ -26,10 +27,11 @@ export function ownBlenders(dir = OWN_BLENDER_DIR, osName: OS = OS_NAME): string
 
 /**
  * Where Blender usually lives on this system, then anything named `blender` on the PATH. A Blender named in
- * TAKEONE_BLENDER is the only one used, so choosing one never quietly falls back to another.
+ * KINOMEND_BLENDER (or the older name's variable) is the only one used, so choosing one never quietly falls back to another.
  */
 export function blenderCandidates(env: NodeJS.ProcessEnv = process.env, home = os.homedir(), osName: OS = OS_NAME, own?: string[]): string[] {
-  if (env.TAKEONE_BLENDER) return [env.TAKEONE_BLENDER]
+  const chosen = brandEnv('BLENDER', env)
+  if (chosen) return [chosen]
   const p = osName === 'windows' ? path.win32 : path.posix
   let list: string[]
   if (osName === 'mac') {
@@ -91,7 +93,7 @@ export function blenderStatus(): Promise<BlenderStatus> {
         const { stdout } = await run(p, ['--version'], { timeout: 20_000 })
         const version = parseBlenderVersion(stdout)
         if (version && blenderSupported(version)) { if (!best || newerVersion(version, best.version)) best = { path: p, version } }
-        else if (!best) reason = version ? `Blender ${version} is too old. Take One needs Blender 3.6 or newer.` : `The Blender on ${THIS_COMPUTER} didn’t say which version it is.`
+        else if (!best) reason = version ? `Blender ${version} is too old. Kinomend needs Blender 3.6 or newer.` : `The Blender on ${THIS_COMPUTER} didn’t say which version it is.`
       } catch (e) {
         console.warn(`[motion] Blender at ${p} wouldn't start:`, (e as Error).message)
         if (!best) reason = `Blender is on ${THIS_COMPUTER} but wouldn’t start.`

@@ -1,4 +1,4 @@
-"""The Take One motion kit: ads and explainers drawn in code, rendered in Blender.
+"""The Kinomend motion kit: ads and explainers drawn in code, rendered in Blender.
 
 A design script (written by the plan's model, checked by guard.py, run by runner.py) builds one finished piece of
 motion design with `k`: footage and pictures the studio prepared, titles, cards, devices, checkmarks, counters, wipes

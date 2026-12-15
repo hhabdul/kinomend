@@ -1,11 +1,11 @@
 'use client'
 import type { CodexLimits, CodexWindow } from '@/lib/types'
+import { leftPercent } from '@/lib/plan'
 
 const PLANS: Record<string, string> = { free: 'Free', go: 'Go', plus: 'Plus', pro: 'Pro', prolite: 'Pro Lite', promax: 'Pro Max', team: 'Team', business: 'Business', enterprise: 'Enterprise', edu: 'Edu' }
 export const planName = (p: string | null | undefined) => (p && (PLANS[p] ?? p.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()))) || ''
 
-/** Percent of an allowance window left, 0 to 100, from the share used. */
-export const leftPercent = (w: CodexWindow) => Math.min(100, Math.max(0, Math.round(100 - w.usedPercent)))
+export { leftPercent, planAllowance } from '@/lib/plan'
 
 /** "in 2 hr", "Tue 9:40 AM": when an allowance window starts over, in the person's own locale. */
 export function resets(at: number | null): string {

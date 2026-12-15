@@ -3,7 +3,7 @@ import { api } from '@/lib/client/api'
 import type { AssistantId, AssistantStatus } from '@/lib/types'
 import { useApp } from '../AppState'
 import { Icon } from '../Icon'
-import { PlanUsage, planName } from '../codex/PlanUsage'
+import { PlanUsage, planAllowance, planName } from '../codex/PlanUsage'
 
 const MONO: Record<AssistantId, string> = { chatgpt: 'G', claude: 'C', gemini: 'Ge', copilot: 'Co', grok: 'X' }
 
@@ -39,6 +39,7 @@ function ChatGPTRow() {
     try { await fn() } catch (e) { setError((e as Error).message) } finally { setBusy(null) }
   }
   const ready = !!codex?.signedIn
+  const atLimit = ready && !!planAllowance(codex.limits)?.atLimit
   return (
     <li className={`plan-row${ready ? ' ready' : ''}`}>
       <div className="plan-main">
@@ -52,7 +53,7 @@ function ChatGPTRow() {
           {!codex ? <span className="spinner" aria-label="Checking" />
             : !ready ? <button className="primary" onClick={() => setConnectOpen(true)}>{codex.installed ? 'Sign in' : 'Set up'}</button>
               : codex.updateAvailable && !codex.updating ? <button className="secondary" disabled={!!busy} onClick={() => act('update', async () => { await api.codex.update(); await reloadCodex(true); toast({ text: 'Codex is up to date.' }) })}>{busy === 'update' ? <><span className="spinner" />Updating</> : 'Update'}</button>
-                : <span className="state-ok"><Icon name="check" />Ready</span>}
+                : atLimit ? <span className="state-wait">At its limit</span> : <span className="state-ok"><Icon name="check" />Ready</span>}
           {ready && <button className="icon-button disclose" aria-expanded={open} aria-label="ChatGPT details" onClick={() => setOpen(o => !o)}><Icon name="down" /></button>}
         </span>
       </div>
