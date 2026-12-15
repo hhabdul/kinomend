@@ -3,55 +3,60 @@
 [![CI](https://github.com/hhabdul/take-one/actions/workflows/ci.yml/badge.svg)](https://github.com/hhabdul/take-one/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-A little film studio that lives on your computer: Mac, Windows or Linux.
+**The creation and editing studio for your AI.**
+
+Your AI makes the pictures, video, voice, music and films. Take One lets you watch every piece being made, and change any piece without starting over.
+
+Free and open source, for Mac, Windows and Linux.
 
 <p align="center"><img src="src/app/icon.svg" width="96" alt="Take One"></p>
 
-## How it started
+## The problem with making things with AI
 
-It started with a receipt.
+You ask an AI for a video. You wait. You get one finished file.
 
-Somebody was making pictures with AI, a few cents at a time, and the cents had quietly become a habit. Ten takes of a coffee cup. Thirty takes of a boxer throwing a right cross. Each one reasonable on its own, each one billed. Meanwhile, in the next browser tab, a ChatGPT subscription sat there fully paid for, doing crosswords.
+It's almost right. The second shot is too dark, the voiceover says the wrong price, the music drowns out the voice. But there's nothing to grab: no shots, no voice track, no timeline. Just a file. So you ask again, and the new version fixes the shot and loses the line you liked. Every fix is a full redo: more waiting, more cost, and the good parts go out with the bad.
 
-So the question was simple: why can't the studio just use that?
+While it works, you can't see what it's doing either. The prompts, the models, the attempts and the bills all happen somewhere you can't look, and the results end up scattered across chats, browser tabs and your downloads folder.
 
-Take One is the answer that got slightly out of hand. It's a studio on your own computer that makes pictures, videos, voices, music and whole films, and it runs on the AI plans you already have (ChatGPT, Claude, Gemini) before it ever reaches for a pay-per-use key. When it does need a paid model, it tells you the price first, and it sticks to the daily limit you set.
+Take One fixes that.
 
-There's a Director you can talk to, who knows every model and picks the right one. There are six studios: Image, Video, Edit, Audio, the Editor and Long video. There's a library that actually remembers what goes with what, so forty takes of the same boxer become one tidy stack instead of a wall of near-twins. And there's Blender, the stagehand, who builds a real 3D set for action shots, so shadows land where shadows should and the boxer's feet stay on the floor.
+## How it works
 
-It's called Take One after the first take, which, let's be honest, is rarely the one you keep. That's why it keeps all of them.
+Take One is a studio that runs on your computer, and your AI works inside it. Connect it once to Claude Code, Codex or any app that speaks MCP, then ask for what you want:
 
-## Two ways to use it
+> *"Make a 30-second vertical ad for my product: three shots, a voiceover and upbeat music, then cut it together."*
 
-### 1. Let your AI run the studio (recommended)
+**You see the work.** Take One opens beside your AI and the project comes together in front of you: each shot as it's made, the voice, the music, the cuts on a real timeline. Anything that costs money shows its price before it runs.
 
-This is what Take One was built for. Connect it once to Claude Code, Codex or any AI app that speaks MCP, then just ask:
+**You get the parts, not just a file.** Every shot, voice line, music track, caption and logo is its own piece on the timeline. Every take is kept in your library, so nothing you liked is ever lost.
 
-> *"Use Take One to make a 30-second vertical ad for my bakery: three shots, warm morning light, upbeat music and a voiceover, then cut it together in the Editor."*
+**You change one thing, and only that thing.** Four seconds too dark? Redo just those four seconds: the new take is made, colour-matched and blended into the clip, and everything around it stays exactly as it was. Wrong line? Record that line again. Weak shot in a film? Remake that shot, not the film. Do it yourself on the timeline or ask your AI. Every change your AI makes is a single step you can undo, marked as its own.
 
-Your AI does the studio work: it picks the models, checks the price, makes the shots, looks at what came out, redoes what's off, writes the music and voice, and cuts it all together in the Editor. You watch it happen in the Take One window as it goes. If your AI app has a built-in browser (the Claude desktop app does), it can open the studio right next to your chat and work in it alongside you, the way you'd watch a colleague edit.
+**You keep building.** Add a scene, swap the music, drop in your logo, or turn the same project into a square version for another feed. Nothing starts from zero.
 
-Why this way? Your AI already knows what you're working on, so it can brief the studio far better than a single prompt box. It happily does the tedious parts (comparing models, retries, trimming, organising the library) and keeps going until the result is right. And everything it makes lands in your library, tagged with its name, where you can open, change or undo it yourself.
-
-How to connect it is in [Connect your AI](#connect-your-ai).
-
-### 2. Use the studio yourself, with the Director
-
-Open Take One and work in the six studios directly: type a prompt, pick a model, compare takes, edit on the timeline. When you'd rather describe the whole job, press **⌘J** (Ctrl+J on Windows and Linux) for the Director, Take One's own assistant. It knows every model, makes the shots, edits them together and asks before anything costs more than $1.
-
-## What it makes
+## Everything in one studio
 
 | | |
 | --- | --- |
-| **Image** | Pictures from words, with your own photos and saved characters as references, and side-by-side comparisons of up to four models. |
-| **Video** | Video from words or a picture, with start and end frames and camera moves from a slow dolly to a crash zoom. |
-| **Edit** | Change a picture or video with words, upscale, extend, remove the background, lip-sync, add sound. |
-| **Audio** | Voiceovers, songs, sound effects, and photos that talk. |
-| **Editor** | A real timeline: cut, trim, split, layer pictures, video and words on top, then export one MP4. Undo for everything. |
-| **Long video** | Films from a single idea: documentaries, explainers and stories, planned first so you see the price before anything is made. Plus **action shots**: frame-by-frame anime fights drawn on your ChatGPT plan. |
-| **Library** | Everything you make, sorted into sets, with collections for your projects and a quiet tray for runs that didn't finish. |
+| **Image** | Pictures from words, guided by your own photos and saved characters, with up to four models side by side. |
+| **Video** | Video from words or a picture, with start and end frames and camera moves. Motion-design ads and explainers built from your own footage, type and a 3D phone, with no AI pictures at all. |
+| **Edit** | Change a picture or video with words, upscale it, extend it, remove the background, lip-sync it, add sound. |
+| **Audio** | Voiceovers, music, sound effects, and photos that talk. |
+| **Editor** | A real timeline: cut, trim, split, layer video, pictures and words, redo any few seconds, and export one finished video. Undo for everything. |
+| **Long video** | Films from a single idea, planned scene by scene so you see the plan and the price before anything is made. Action shots, with every pose set in 3D by Blender so each move lands where it should. |
+| **Library** | Everything you make, grouped into sets with every take, plus collections for your projects. |
+| **Your style** | Brand colours and fonts, characters that keep the same face, and rules every creation follows. |
 
-Press **⌘J** anywhere for the Director, and **⌘K** to find any model or action.
+## Runs on the plans you already pay for
+
+Take One uses your ChatGPT, Claude and Gemini plans first, so most of the work costs nothing extra. Pay-per-use models are there when you want a specific one, always priced before they run and held to the daily limit you set.
+
+## Two ways to use it
+
+**With your AI (recommended).** This is what Take One is built for. Your AI already knows what you're working on, so it briefs the studio better than any prompt box. It compares models, makes the takes, looks at every result, fixes what's off and keeps going until it's right, while you watch and step in whenever you like. How to connect it is in [Connect your AI](#connect-your-ai).
+
+**On your own, with the Director.** Work in the studios directly: type a prompt, pick a model, compare takes, edit on the timeline. When you'd rather describe the whole job, press **⌘J** (Ctrl+J on Windows and Linux) for the Director, Take One's own assistant. It knows every model, makes the shots, edits them together and asks before anything costs more than $1. Press **⌘K** to find any model or action.
 
 ## Install
 
@@ -182,6 +187,10 @@ npm run dev
 ```
 
 Then open http://127.0.0.1:3777. Source runs need Node.js 22.13 or newer and ffmpeg on the PATH. See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks to run before a pull request, and [SECURITY.md](SECURITY.md) to report a problem privately.
+
+## Why "Take One"
+
+Named after the first take, which is rarely the one you keep. That's why it keeps every take.
 
 ## Licence
 
