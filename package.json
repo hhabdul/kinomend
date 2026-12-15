@@ -1,7 +1,7 @@
 {
   "name": "takeone",
   "version": "1.0.0",
-  "description": "A little film studio for your computer: pictures, videos, films and edits, made with the AI plans you already have.",
+  "description": "The creation and editing studio for your AI: watch every piece being made, and change any piece without starting over.",
   "license": "AGPL-3.0-only",
   "private": true,
   "scripts": {
