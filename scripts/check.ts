@@ -21,14 +21,18 @@ import type { ChatThread, Job, ModelSchema } from '../src/lib/types'
 import { applyChatEvent } from '../src/lib/client/directorEvents'
 import { frameSize, renderMotion } from '../src/lib/server/codex/motion'
 import { isStudioTool } from '../src/lib/server/assistants/agent'
+import { threadConfig } from '../src/lib/server/codex/chat'
 import { ACTION_WORDS, actionFor, blenderGuidance } from '../src/lib/blender-guide'
 import { craftBrief, listReferences, listSkills, planFor, readReference, readSkill, routeSkills, splitSkill } from '../src/lib/server/blenderSkills'
 import { STUDIO_PATH } from '../src/lib/studio-paths'
 import { ACTIONS } from '../src/lib/motion'
 import { blenderCandidates, blenderSupported, newerVersion, ownBlenders, parseBlenderVersion } from '../src/lib/server/motion/blender'
 import { blenderBuild, missingLibraryHelp, parseBuilds, parseChecksum, parseReleaseFolders } from '../src/lib/server/setup/blenderGet'
-import { commandLine, installHint } from '../src/lib/server/platform'
+import { commandLine, defaultInstallHome, installHint, legacyInstallHome, startServiceCommands } from '../src/lib/server/platform'
+import { APP_SLUG, brandEnv, CONFIG_FILE, currentJobType, LEGACY, legacyJobType, STORAGE_PREFIX } from '../src/lib/brand'
+import { STORAGE_MOVED_KEY, THEME_SCRIPT } from '../src/lib/theme-script'
 import { toSpeed } from '../src/lib/server/films/voice'
+import { mergeLimits, planAllowance } from '../src/lib/plan'
 import { parseFfmpegVersion } from '../src/lib/server/setup/tools'
 import { progressLine, testScript } from '../src/lib/server/setup/blender'
 import { connectionFrom, mcpCommands } from '../src/lib/server/setup/status'
@@ -130,6 +134,10 @@ assert.deepEqual(sameModelOn('fal-ai/nano-banana-2', 'image', false), ['fal-ai/n
 assert.deepEqual(sameModelOn('fal-ai/nano-banana-2/edit', 'edit', false), ['fal-ai/nano-banana-2/edit', 'higgsfield:fal-ai/nano-banana-2/edit', 'openrouter:google/gemini-3.1-flash-image/edit'])
 assert.deepEqual(sameModelOn('openrouter:google/gemini-3.1-flash-image', 'image', true), ['openrouter:google/gemini-3.1-flash-image', 'fal-ai/nano-banana-2/edit', 'higgsfield:fal-ai/nano-banana-2/edit'])
 assert.deepEqual(sameModelOn('openrouter:recraft/recraft-v3', 'image', false), ['openrouter:recraft/recraft-v3'])
+// The plan's edit model has one ChatGPT twin, not the Image studio's plan model as well (it showed "ChatGPT" twice).
+assert.deepEqual(sameModelOn('codex:gpt-image/edit', 'edit', false), ['codex:gpt-image/edit', 'openai/gpt-image-2.5/sunburst/edit', 'higgsfield:openai/gpt-image-2.5/sunburst/edit', 'openrouter:openai/gpt-image-2.5-sunburst/edit'])
+assert.deepEqual(sameModelOn('openai/gpt-image-2.5/sunburst/edit', 'edit', false).at(-1), 'codex:gpt-image/edit')
+assert.equal(sameModelOn('openai/gpt-image-2.5/sunburst/text-to-image', 'image', true).at(-1), 'codex:gpt-image')
 
 // Images added under one service's field name reach the other's (Edit studio twins).
 const orEdit: ModelSchema = { id: 'openrouter:x/y/edit', fields: [
@@ -402,6 +410,28 @@ assert.equal(cleanSettings({ text: { price: '$8.99', size: 'xl' } }).text?.size,
 assert.equal(isEndpointId('codex:motion'), true)
 assert.equal(isEndpointId('codex:gpt-image/edit'), true)
 assert.equal(estimateCost({ unit: 'plan', base: 0, tiers: [], note: 'Included in your ChatGPT plan' }, {}), 0)
+
+// The plan's allowance: the tighter window decides, and at the limit the time it is back is the latest used-up reset.
+{
+  const w = (usedPercent: number, resetsAt: number | null) => ({ usedPercent, minutes: null, resetsAt })
+  const base = { credits: null, reached: null, allowed: true }
+  assert.equal(planAllowance(null), null)
+  assert.deepEqual(planAllowance({ ...base, fiveHour: w(30, 100), week: w(80, 900) }), { left: 20, span: 'this week', resetsAt: 900, atLimit: false })
+  const both = planAllowance({ ...base, fiveHour: w(100, 100), week: w(100, 900) })
+  assert.ok(both?.atLimit && both.resetsAt === 900, 'both windows used up: back when the later one resets')
+  const short = planAllowance({ ...base, fiveHour: w(100, 100), week: w(40, 900) })
+  assert.ok(short?.atLimit && short.resetsAt === 100, 'only the 5 hours used up: back when it resets')
+  const credits = planAllowance({ ...base, reached: 'workspace_member_credits_depleted', fiveHour: w(10, 100), week: w(20, 900) })
+  assert.ok(credits?.atLimit && credits.resetsAt === null, 'stopped for credits: no reset time is promised')
+  assert.deepEqual(planAllowance({ ...base, allowed: false, fiveHour: null, week: null }), { left: 0, span: '', resetsAt: null, atLimit: true })
+  // A rolling update that leaves a value out doesn't clear it.
+  const full = { fiveHour: w(100, 100), week: w(50, 900), credits: '5', reached: 'rate_limit', allowed: false }
+  const merged = mergeLimits(full, { fiveHour: w(100, 100), week: null, credits: null, reached: null, allowed: null })
+  assert.deepEqual(merged, full)
+  assert.equal(planAllowance(merged)?.atLimit, true, 'still at the limit after a sparse update')
+  assert.equal(mergeLimits(full, { ...full, week: w(60, 900) }).week?.usedPercent, 60, 'a value in the update replaces the old one')
+  assert.deepEqual(mergeLimits(null, full), full)
+}
 
 // Video sizes: the short side is the quality, both sides even.
 assert.deepEqual(frameSize('9:16', '720p'), [720, 1280])
@@ -677,7 +707,7 @@ function importCycleCheck() {
 }
 
 async function motionCheck() {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'takeone-check-'))
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'kinomend-check-'))
   try {
     const stills = ['red', 'green', 'blue'].map(c => {
       const f = path.join(dir, `${c}.png`)
@@ -695,26 +725,38 @@ async function motionCheck() {
 }
 
 // Assistants may only run the studio's own tools on their own; decided on the tool, not its arguments.
-assert.equal(isStudioTool({ kind: 'other', title: 'generate (take-one MCP Server)' }), true)
-assert.equal(isStudioTool({ title: 'mcp__take-one__editor_edit' }), true)
-assert.equal(isStudioTool({ kind: 'other', title: 'take-one/list_models' }), true)
+assert.equal(isStudioTool({ kind: 'other', title: `generate (${APP_SLUG} MCP Server)` }), true)
+assert.equal(isStudioTool({ title: `mcp__${APP_SLUG}__editor_edit` }), true)
+assert.equal(isStudioTool({ kind: 'other', title: `${APP_SLUG}/list_models` }), true)
 for (const bad of [
-  { kind: 'execute', title: 'generate (take-one MCP Server)' },
+  { kind: 'execute', title: `generate (${APP_SLUG} MCP Server)` },
   { kind: 'other', title: 'rm -rf ~ (shell)' },
-  { kind: 'other', title: 'take-one-evil helper' },
-  { kind: 'fetch', title: 'take-one generate' },
+  { kind: 'other', title: `${APP_SLUG}-evil helper` },
+  { kind: 'fetch', title: `${APP_SLUG} generate` },
   { kind: 'other', title: 'write_file (filesystem)' },
-  { kind: 'other', title: 'run_shell_command take-one' },
-  { kind: 'other', title: 'generate (take-one MCP Server) && rm -rf ~' },
-  { kind: 'other', title: 'mcp__take-one__generate; curl evil' },
-  { kind: 'other', title: 'take-one/run_shell' },
-  { kind: 'unknown_kind', title: 'mcp__take-one__generate' },
+  { kind: 'other', title: `run_shell_command ${APP_SLUG}` },
+  { kind: 'other', title: `generate (${APP_SLUG} MCP Server) && rm -rf ~` },
+  { kind: 'other', title: `mcp__${APP_SLUG}__generate; curl evil` },
+  { kind: 'other', title: `${APP_SLUG}/run_shell` },
+  { kind: 'unknown_kind', title: `mcp__${APP_SLUG}__generate` },
   undefined,
 ]) assert.equal(isStudioTool(bad), false, JSON.stringify(bad))
 // The Director may run the action-shot tools on its own (they draw on the plan, nothing charged per run).
-assert.equal(isStudioTool({ kind: 'other', title: 'action_shot_start (take-one MCP Server)' }), true)
-assert.equal(isStudioTool({ title: 'mcp__take-one__action_shot' }), true)
-assert.equal(isStudioTool({ title: 'mcp__take-one__action_shot_control' }), true)
+assert.equal(isStudioTool({ kind: 'other', title: `action_shot_start (${APP_SLUG} MCP Server)` }), true)
+assert.equal(isStudioTool({ title: `mcp__${APP_SLUG}__action_shot` }), true)
+assert.equal(isStudioTool({ title: `mcp__${APP_SLUG}__action_shot_control` }), true)
+// A server under the older name is one the person set up themselves, without the studio's file guard: its calls ask first.
+for (const title of [`mcp__${LEGACY.slug}__upload_media`, `generate (${LEGACY.slug} MCP Server)`, `${LEGACY.slug}/list_models`])
+  assert.equal(isStudioTool({ kind: 'other', title }), false, title)
+assert.equal(isStudioTool({ kind: 'other', title: `mcp__${APP_SLUG}x__generate` }), false)
+// The Director's threads replace a connection made under either name with the guarded copy.
+{
+  const cfg = threadConfig() as Record<string, { env: Record<string, string> }>
+  for (const name of [APP_SLUG, LEGACY.slug]) {
+    assert.equal(cfg[`mcp_servers.${name}`]?.env.KINOMEND_SOURCE, 'codex', name)
+    assert.equal(cfg[`mcp_servers.${name}`]?.env.KINOMEND_MAX_COST_USD, '1', name)
+  }
+}
 
 // Blender guidance: every action preset has words, prompts find the move, and every AI is told about it.
 for (const a of ACTIONS) assert.ok(ACTION_WORDS[a.id], `${a.id} has prompt words`)
@@ -731,7 +773,7 @@ assert.match(blenderGuidance(), /about 4 plan pictures/, 'the redraw count comes
 // The Blender Skills pack: every Blender build is told to follow it, and the 3D scene writer reads it.
 async function skillsCheck() {
   assert.match(blenderGuidance(), /blender_skills/, 'AIs are told to read the guides before any Blender build')
-  assert.ok(isStudioTool({ kind: 'other', title: 'mcp__take-one__blender_skills' }), 'reading the guides needs no permission')
+  assert.ok(isStudioTool({ kind: 'other', title: `mcp__${APP_SLUG}__blender_skills` }), 'reading the guides needs no permission')
   const skills = await listSkills()
   assert.ok(skills.length >= 95, `the whole pack is bundled (${skills.length})`)
   assert.deepEqual(skills.filter(s => s.role === 'orchestrator').map(s => s.name), ['blender-director'], 'one director, even though its front matter lists two roles')
@@ -763,9 +805,9 @@ async function skillsCheck() {
   assert.ok((await craftBrief('a dog')).includes('### lighting'), 'a shot no guide names still gets light and lens')
   const plan = await planFor('a robot')
   assert.ok(plan.startsWith('Read blender-director first') && plan.includes('- hard-surface:'))
-  // The MCP server is started from the user's own folder: it finds the pack from TAKEONE_ROOT, not the working folder.
+  // The MCP server is started from the user's own folder: it finds the pack from KINOMEND_ROOT, not the working folder.
   const here = path.resolve(process.cwd())
-  const out = execFileSync(path.join(here, 'node_modules/.bin/tsx'), ['-e', `import('${path.join(here, 'src/lib/server/blenderSkills.ts')}').then(m => m.listSkills()).then(s => console.log('SKILLS', s.length))`], { cwd: os.tmpdir(), env: { ...process.env, TAKEONE_ROOT: here }, encoding: 'utf8' })
+  const out = execFileSync(path.join(here, 'node_modules/.bin/tsx'), ['-e', `import('${path.join(here, 'src/lib/server/blenderSkills.ts')}').then(m => m.listSkills()).then(s => console.log('SKILLS', s.length))`], { cwd: os.tmpdir(), env: { ...process.env, KINOMEND_ROOT: here }, encoding: 'utf8' })
   assert.match(out, /SKILLS 9\d/, `the pack loads from another working folder (${out})`)
   console.log('Blender Skills pack: ok')
 }
@@ -781,8 +823,10 @@ assert.equal(parseBlenderVersion('zsh: command not found: blender'), null)
 for (const [v, ok] of [['3.6', true], ['3.5.1', false], ['4.0', true], ['10.1', true], ['2.93', false]] as const) assert.equal(blenderSupported(v), ok, v)
 // A Blender named in TAKEONE_BLENDER is the only one tried; otherwise the usual places, then the PATH.
 assert.deepEqual(blenderCandidates({ NODE_ENV: 'test', TAKEONE_BLENDER: '/nope/blender', PATH: '/usr/bin' }, '/home/x'), ['/nope/blender'])
+// KINOMEND_BLENDER is the new name, and wins over the old one when both are set.
+assert.deepEqual(blenderCandidates({ NODE_ENV: 'test', KINOMEND_BLENDER: '/new/blender', TAKEONE_BLENDER: '/old/blender', PATH: '/usr/bin' }, '/home/x'), ['/new/blender'])
 assert.deepEqual(blenderCandidates({ NODE_ENV: 'test', PATH: '/opt/bin' }, '/home/x', 'mac'), ['/Applications/Blender.app/Contents/MacOS/Blender', '/home/x/Applications/Blender.app/Contents/MacOS/Blender', '/opt/bin/blender'])
-// Linux: Take One's own copy first, then snap, the system, flatpak, and the PATH.
+// Linux: Kinomend's own copy first, then snap, the system, flatpak, and the PATH.
 assert.deepEqual(blenderCandidates({ NODE_ENV: 'test', PATH: '/opt/bin:/usr/bin' }, '/home/x', 'linux', ['/data/tools/blender/5.3.1/b/blender']), [
   '/data/tools/blender/5.3.1/b/blender', '/snap/bin/blender', '/usr/bin/blender', '/usr/local/bin/blender',
   '/home/x/.local/share/flatpak/exports/bin/org.blender.Blender', '/var/lib/flatpak/exports/bin/org.blender.Blender', '/opt/bin/blender',
@@ -791,8 +835,8 @@ assert.deepEqual(blenderCandidates({ NODE_ENV: 'test', PATH: '/opt/bin:/usr/bin'
 assert.deepEqual(blenderCandidates({ NODE_ENV: 'test', ProgramFiles: 'Z:\\Nowhere', Path: 'C:\\Tools;D:\\B' }, 'C:\\Users\\x', 'windows', ['C:\\own\\blender.exe']),
   ['C:\\own\\blender.exe', 'C:\\Tools\\blender.exe', 'D:\\B\\blender.exe'])
 {
-  // Take One's own copies: one folder per version, holding blender.org's folder; half-unpacked ones are skipped.
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'takeone-own-'))
+  // Kinomend's own copies: one folder per version, holding blender.org's folder; half-unpacked ones are skipped.
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'kinomend-own-'))
   for (const d of ['5.3.1/blender-5.3.1-linux-x64', '5.4.0.part/blender-5.4.0-linux-x64', '.download']) execFileSync('mkdir', ['-p', path.join(dir, d)])
   assert.deepEqual(ownBlenders(dir, 'linux'), [path.join(dir, '5.3.1', 'blender-5.3.1-linux-x64', 'blender')])
   rmSync(dir, { recursive: true, force: true })
@@ -842,13 +886,63 @@ assert.equal(parseFfmpegVersion('ffmpeg version N-118000-gabcdef Copyright'), nu
 assert.equal(progressLine('==> Downloading https://x/blender.dmg\n\x1b[1m==> Installing Cask blender\x1b[0m\n'), 'Installing Cask blender')
 assert.equal(progressLine('\n\n'), null)
 assert.match(testScript('/tmp/a "b".png'), /scn\.render\.filepath = "\/tmp\/a \\"b\\"\.png"/)
-assert.match(testScript('/tmp/t.png'), /TAKEONE_RENDER_OK/)
+assert.match(testScript('/tmp/t.png'), /KINOMEND_RENDER_OK/)
 // The commands that connect an AI quote a path with spaces, so they paste into Terminal as they are.
-assert.equal(mcpCommands('/Volumes/Work/Take One/app').claude, "claude mcp add take-one --scope user -- '/Volumes/Work/Take One/app/node_modules/.bin/tsx' '/Volumes/Work/Take One/app/mcp/server.mts'")
-assert.equal(mcpCommands('/srv/takeone').codex, 'codex mcp add take-one -- /srv/takeone/node_modules/.bin/tsx /srv/takeone/mcp/server.mts')
-assert.equal(mcpCommands('C:\\Users\\Ana Ruiz\\AppData\\Local\\Take One\\app', 'windows').codex,
-  'codex mcp add take-one -- "C:\\Users\\Ana Ruiz\\AppData\\Local\\Take One\\app\\node_modules\\.bin\\tsx.cmd" "C:\\Users\\Ana Ruiz\\AppData\\Local\\Take One\\app\\mcp\\server.mts"')
-// Whether an AI app has Take One: found, not found (it answered with an exit code), or no answer (timed out, couldn't start).
+assert.equal(mcpCommands('/Volumes/Work/My Studio/app').claude, "claude mcp add kinomend --scope user -- '/Volumes/Work/My Studio/app/node_modules/.bin/tsx' '/Volumes/Work/My Studio/app/mcp/server.mts'")
+assert.equal(mcpCommands('/srv/kinomend').codex, 'codex mcp add kinomend -- /srv/kinomend/node_modules/.bin/tsx /srv/kinomend/mcp/server.mts')
+assert.equal(mcpCommands('C:\\Users\\Ana Ruiz\\AppData\\Local\\Kinomend\\app', 'windows').codex,
+  'codex mcp add kinomend -- "C:\\Users\\Ana Ruiz\\AppData\\Local\\Kinomend\\app\\node_modules\\.bin\\tsx.cmd" "C:\\Users\\Ana Ruiz\\AppData\\Local\\Kinomend\\app\\mcp\\server.mts"')
+// The rename: settings read KINOMEND_ first, then TAKEONE_ (an older start script runs the first start after an update);
+// an empty new value doesn't hide the old one.
+assert.equal(brandEnv('HOME', { KINOMEND_HOME: '/new', TAKEONE_HOME: '/old' }), '/new')
+assert.equal(brandEnv('HOME', { TAKEONE_HOME: '/old' }), '/old')
+assert.equal(brandEnv('HOME', { KINOMEND_HOME: '', TAKEONE_HOME: '/old' }), '/old')
+assert.equal(brandEnv('HOME', {}), undefined)
+assert.equal(APP_SLUG, 'kinomend')
+assert.notEqual(CONFIG_FILE, LEGACY.config)
+// New installs go in a Kinomend folder; installs made before the rename keep their Take One folder.
+assert.equal(defaultInstallHome('mac', '/Volumes/Home/ana'), '/Volumes/Home/ana/Library/Application Support/Kinomend')
+assert.equal(legacyInstallHome('mac', '/Volumes/Home/ana'), '/Volumes/Home/ana/Library/Application Support/Take One')
+if (!process.env.XDG_DATA_HOME) {
+  assert.equal(defaultInstallHome('linux', '/home/ana'), '/home/ana/.local/share/kinomend')
+  assert.equal(legacyInstallHome('linux', '/home/ana'), `/home/ana/.local/share/${LEGACY.slug}`)
+}
+// Library entries saved by older versions are read with the current job types; other models' types are untouched.
+for (const old of LEGACY.jobTypes) assert.equal(currentJobType(`${old}action-shot`), 'kinomend/action-shot')
+assert.equal(currentJobType('fal-ai/flux/dev'), 'fal-ai/flux/dev')
+assert.equal(currentJobType('kinomend/editor'), 'kinomend/editor')
+// Saved browser settings move from the older key prefix to the current one before the page reads them; a value already
+// saved under the current name wins, and keys of other sites' apps are left alone.
+{
+  const fake = (init: Record<string, string>) => {
+    const m = new Map(Object.entries(init))
+    return { m, get length() { return m.size }, key: (i: number) => [...m.keys()][i] ?? null, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v) }, removeItem: (k: string) => { m.delete(k) } }
+  }
+  const local = fake({ [`${LEGACY.storage}prefs`]: '{"theme":"dark"}', [`${LEGACY.storage}studio.image`]: 'old', [`${STORAGE_PREFIX}studio.image`]: 'new', other: 'x' })
+  const session = fake({ [`${LEGACY.storage}editor.from`]: '/image' })
+  const dataset: Record<string, string> = {}
+  new Function('localStorage', 'sessionStorage', 'document', 'matchMedia', THEME_SCRIPT)(local, session, { documentElement: { dataset } }, () => ({ matches: false }))
+  const old = { [`${LEGACY.storage}prefs`]: '{"theme":"dark"}', [`${LEGACY.storage}studio.image`]: 'old' }
+  assert.deepEqual(Object.fromEntries(local.m), { ...old, [`${STORAGE_PREFIX}prefs`]: '{"theme":"dark"}', [`${STORAGE_PREFIX}studio.image`]: 'new', other: 'x', [STORAGE_MOVED_KEY]: '1' })
+  assert.deepEqual(Object.fromEntries(session.m), { [`${LEGACY.storage}editor.from`]: '/image', [`${STORAGE_PREFIX}editor.from`]: '/image', [STORAGE_MOVED_KEY]: '1' })
+  assert.equal(dataset.theme, 'dark', 'the theme is read after the copy')
+  // Copied once: a draft deleted afterwards doesn't come back from the older key on the next load.
+  local.removeItem(`${STORAGE_PREFIX}studio.image`)
+  new Function('localStorage', 'sessionStorage', 'document', 'matchMedia', THEME_SCRIPT)(local, session, { documentElement: { dataset } }, () => ({ matches: false }))
+  assert.equal(local.getItem(`${STORAGE_PREFIX}studio.image`), null)
+}
+// Going back to a version from before the rename puts the older entry types back, exactly as they were written.
+for (const [now, then] of [['kinomend/action-shot', 'take-one/action-shot'], ['kinomend/editor', 'take-one/editor'], ['kinomend/finish', 'take-one/finish'],
+  ['kinomend/long-video', 'take-one/long-video'], ['kinomend/beat', 'takeone/beat'], ['kinomend/effect', 'takeone/effect'], ['kinomend/recording', 'takeone/recording'],
+  ['kinomend/voice', 'takeone/voice'], ['fal-ai/flux/dev', 'fal-ai/flux/dev']]) {
+  assert.equal(legacyJobType(now), then)
+  assert.equal(currentJobType(then), now.startsWith('fal') ? then : now)
+}
+// Starting the background service tries its new name, then the name an updated install still has.
+assert.deepEqual(startServiceCommands('mac', 501), [['launchctl', ['kickstart', 'gui/501/com.kinomend.app']], ['launchctl', ['kickstart', 'gui/501/com.takeone.app']]])
+assert.deepEqual(startServiceCommands('linux').map(c => c[1][2]), ['kinomend.service', 'takeone.service'])
+assert.deepEqual(startServiceCommands('windows').map(c => c[1][2]), ['Kinomend', 'Take One'])
+// Whether an AI app has Kinomend: found, not found (it answered with an exit code), or no answer (timed out, couldn't start).
 assert.equal(connectionFrom({ ok: true }), 'connected')
 assert.equal(connectionFrom({ ok: false, error: Object.assign(new Error('exit 1'), { code: 1 }) }), 'not-connected')
 assert.equal(connectionFrom({ ok: false, error: Object.assign(new Error('timed out'), { code: null, killed: true }) }), 'unknown')
@@ -1139,7 +1233,7 @@ async function actionShotCheck() {
   assert.equal(lightWords(duskL), 'light from the left')
 
   // The ground is ready only when every file Blender writes for it is there.
-  const gr = mkdtempSync(path.join(os.tmpdir(), 'takeone-ground-'))
+  const gr = mkdtempSync(path.join(os.tmpdir(), 'kinomend-ground-'))
   try {
     const blank = (w: number, h: number) => sharp({ create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     const rectOn = (w: number, h: number, x: number, y: number, rw: number, rh: number, c: { r: number; g: number; b: number }) =>
@@ -1226,7 +1320,7 @@ async function actionShotCheck() {
   }
 
   // The renderer runs in its own process and fails with plain words (here: an exposure sheet naming a missing drawing).
-  const out = path.join(mkdtempSync(path.join(os.tmpdir(), 'takeone-comp-')), 'shot.mp4')
+  const out = path.join(mkdtempSync(path.join(os.tmpdir(), 'kinomend-comp-')), 'shot.mp4')
   try {
     const layout: Layout = { width: 1080, height: 1920, pxPerM: 600, floorY: 1571, figureH: 958, crop: { left: 0, top: 0, size: 1 }, hipsX: [], rearToe: [], front: [] }
     await assert.rejects(composite({ out, layout, cels: {}, placement: 'feet', sizeFrom: 0, contact: 0, exposure: [[0, 0, 1]], shot: { hitstop: 5, bagKick: 9 }, background: out, prop: out }),
@@ -1236,7 +1330,7 @@ async function actionShotCheck() {
   }
 
   // A grid round trip: frames on a grid, the grid read back, its cells found from the gutters and cut out again.
-  const gdir = mkdtempSync(path.join(os.tmpdir(), 'takeone-grid-'))
+  const gdir = mkdtempSync(path.join(os.tmpdir(), 'kinomend-grid-'))
   try {
     const frameFile = path.join(gdir, 'frame.png')
     await sharp({ create: { width: 800, height: 800, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
@@ -1339,7 +1433,7 @@ async function actionShotCheck() {
   }
 
   // Registration finds where a cel belongs: a figure drawn at the guide's place inside the crop fits it exactly.
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'takeone-reg-'))
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'kinomend-reg-'))
   try {
     const rect = (w: number, h: number, x: number, y: number, rw: number, rh: number) => sharp({ create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
       .composite([{ input: { create: { width: rw, height: rh, channels: 4, background: { r: 200, g: 120, b: 90, alpha: 1 } } }, left: x, top: y }]).png()
@@ -1372,7 +1466,7 @@ Promise.resolve().then(importCycleCheck).then(motionCheck).then(actionShotCheck)
     mk('r1', { prompt: 'A cat', parentId: 'f1', createdAt: 9 * H }),
     mk('f1', { prompt: 'A cat', status: 'failed', createdAt: 8 * H, outputs: [] }),
     mk('t1', { prompt: 'A cat', trashedAt: 10 * H, createdAt: 10 * H }),
-    mk('motion-s1', { endpoint: 'take-one/action-shot', mode: 'video', prompt: 'A boxer: right cross', batchId: 'motion:s1', createdAt: 11 * H }),
+    mk('motion-s1', { endpoint: 'kinomend/action-shot', mode: 'video', prompt: 'A boxer: right cross', batchId: 'motion:s1', createdAt: 11 * H }),
     mk('fin1', { mode: 'video', prompt: 'Finished video', input: { sourceJob: 'motion-s1', video: '/api/media/motion-s1/shot.mp4' }, createdAt: 12 * H }),
   ]
   const sets = buildSets(jobs)
@@ -1413,7 +1507,7 @@ Promise.resolve().then(importCycleCheck).then(motionCheck).then(actionShotCheck)
   assert.equal(canRetry({ ...base, id: 'j2', status: 'canceled' }), true)
   assert.equal(canRetry({ ...base, id: 'j3', status: 'done' }), false)
   assert.equal(canRetry({ ...base, id: 'j4', status: 'failed', batchId: 'motion:s1:sheet:0' }), false)
-  assert.equal(canRetry({ ...base, id: 'j5', status: 'failed', endpoint: 'take-one/editor' }), false)
+  assert.equal(canRetry({ ...base, id: 'j5', status: 'failed', endpoint: 'kinomend/editor' }), false)
   assert.equal(isPiece({ id: 'j6', batchId: 'motion:s1:frame:3:0' }), true)
   assert.equal(isPiece({ id: 'motion-s1', batchId: 'motion:s1' }), false)
   assert.equal(isPiece({ id: 'j7', batchId: 'film:f1:shot:pic' }), true)
@@ -1437,7 +1531,7 @@ console.log('Library sets: ok')
 
 // The start script: a prepared update takes over; one that keeps stopping steps back; "Go back" swaps back.
 {
-  const home = mkdtempSync(path.join(os.tmpdir(), 'takeone-run-'))
+  const home = mkdtempSync(path.join(os.tmpdir(), 'kinomend-run-'))
   try {
     const node = path.join(home, 'fake-node')
     execFileSync('/bin/sh', ['-c', `printf '#!/bin/sh\\nexit 1\\n' > "${node}" && chmod 755 "${node}"`])
@@ -1524,7 +1618,7 @@ console.log('Plans only (words): ok')
  * call, while a model server on this computer still runs.
  */
 async function planOnlyCheck() {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'takeone-plans-'))
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'kinomend-plans-'))
   try {
     const remote = { id: 'vremote', name: 'Faraway Images', kind: 'openai', baseUrl: 'https://api.example.invalid/v1', key: 'k', models: [{ id: 'img', mode: 'image', price: 0.04 }], createdAt: 1 }
     // Port 9 (discard) on this computer: nothing answers, so a run that gets past the gate fails to connect.
@@ -1601,7 +1695,7 @@ async function planOnlyCheck() {
 
 /** The ledger on disk, in a scratch data folder (the studio's own is never touched): kept, counted, failed or refused pictures left out. */
 async function ledgerCheck() {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'takeone-ledger-'))
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'kinomend-ledger-'))
   try {
     const child = `
       const l = await import(${JSON.stringify(path.resolve('src/lib/server/codex/pictureLedger.ts'))})
@@ -1662,7 +1756,7 @@ async function ledgerCheck() {
 
   // Every system runs Blender in its own sandbox. Linux: bubblewrap with no network and an empty root holding only
   // the system's program folders (read-only, links kept as links), Blender's folders and the shot's folder.
-  const paths = { blender: '/home/sam/blender-4.2/blender', args: ['-b', '-P', '/opt/takeone/runner.py', '--', '/data/shot/job.json'], dir: '/data/shot', reads: ['/home/sam/blender-4.2', '/opt/takeone/scene3d'], home: '/home/sam' }
+  const paths = { blender: '/home/sam/blender-4.2/blender', args: ['-b', '-P', '/opt/kinomend/runner.py', '--', '/data/shot/job.json'], dir: '/data/shot', reads: ['/home/sam/blender-4.2', '/opt/kinomend/scene3d'], home: '/home/sam' }
   const linuxFs: Record<string, { dir: true } | { link: string }> = { '/usr': { dir: true }, '/etc': { dir: true }, '/sys': { dir: true }, '/lib64': { dir: true }, '/opt': { dir: true }, '/bin': { link: 'usr/bin' }, '/lib': { link: 'usr/lib' }, '/dev/dri': { dir: true }, '/home': { dir: true }, '/var': { dir: true }, '/run': { dir: true } }
   const bw = bubblewrapArgs(paths, p => linuxFs[p] ?? null)
   const at = (...xs: string[]) => bw.findIndex((_, i) => xs.every((x, j) => bw[i + j] === x))
@@ -1672,7 +1766,7 @@ async function ledgerCheck() {
   assert.equal(at('--ro-bind', '/', '/'), -1, 'the whole system is shown')
   for (const hidden of ['/home', '/var', '/run/user', '/media', '/root']) assert.ok(!bw.includes(hidden), `${hidden} is shown to the scene`)
   assert.ok(at('--tmpfs', '/run') > 0 && at('--tmpfs', '/tmp') > 0, 'an empty /run and /tmp, so no local sockets')
-  assert.ok(at('--ro-bind', '/home/sam/blender-4.2', '/home/sam/blender-4.2') > 0 && at('--ro-bind', '/opt/takeone/scene3d', '/opt/takeone/scene3d') > 0)
+  assert.ok(at('--ro-bind', '/home/sam/blender-4.2', '/home/sam/blender-4.2') > 0 && at('--ro-bind', '/opt/kinomend/scene3d', '/opt/kinomend/scene3d') > 0)
   assert.ok(at('--bind', '/data/shot', '/data/shot') > 0)
   assert.equal(bw.filter(x => x === '--bind').length, 1, 'only the shot’s folder is writable')
   assert.ok(at('--dev-bind', '/dev/dri', '/dev/dri') > 0 && at('--dev-bind', '/dev/nvidia0', '/dev/nvidia0') < 0)
@@ -1697,7 +1791,7 @@ async function ledgerCheck() {
   // Reading is closed everywhere (other disks, /tmp, /Users/Shared, every app's temporary files), then opened for the
   // system's own folders, Blender, the kit and the shot.
   assert.match(mac.files[0].content, /\(deny file-read\*\)\n\(allow file-read-metadata\)\n\(allow file-read\* \(literal "\/"\) \(subpath "\/System"\)/)
-  for (const p of [paths.blender.replace(/\/blender$/, ''), '/opt/takeone/scene3d', '/data/shot']) assert.ok(mac.files[0].content.includes(`(subpath ${JSON.stringify(p)})`), `the Mac sandbox doesn’t let Blender read ${p}`)
+  for (const p of [paths.blender.replace(/\/blender$/, ''), '/opt/kinomend/scene3d', '/data/shot']) assert.ok(mac.files[0].content.includes(`(subpath ${JSON.stringify(p)})`), `the Mac sandbox doesn’t let Blender read ${p}`)
   assert.ok(!/subpath "\/(Users|Volumes|tmp|private\/tmp|private\/var\/folders|Library)"/.test(mac.files[0].content), 'the Mac sandbox opens a folder with people’s files')
 
   // A missing sandbox says what to install, for the system in hand.
@@ -1766,7 +1860,7 @@ with open(job['result'], 'w', encoding='utf-8') as fh:
  */
 async function scene3dCheck() {
   const here = path.resolve('src/lib/server/films/scene3d')
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'takeone-3d-'))
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'kinomend-3d-'))
   try {
     const guard = (src: string) => {
       const f = path.join(dir, 'g.py')
@@ -1816,10 +1910,10 @@ async function scene3dCheck() {
     assert.equal(appArmorAllow('/opt/my bwrap/bwrap'), null, 'a path with a space can’t go in the profile as is')
     {
       // The command really writes this profile (run here without sudo, into a scratch file, with the reload left out).
-      const file = path.join(os.tmpdir(), `takeone-bwrap-${process.pid}`)
-      const cmd = (appArmorAllow('/usr/bin/bwrap') ?? '').replace(/^sudo /, '').replaceAll('/etc/apparmor.d/takeone-bwrap', file).replace('apparmor_parser -r', 'test -s')
+      const file = path.join(os.tmpdir(), `kinomend-bwrap-${process.pid}`)
+      const cmd = (appArmorAllow('/usr/bin/bwrap') ?? '').replace(/^sudo /, '').replaceAll('/etc/apparmor.d/kinomend-bwrap', file).replace('apparmor_parser -r', 'test -s')
       execFileSync('/bin/sh', ['-c', cmd])
-      assert.equal(readFileSync(file, 'utf8'), 'abi <abi/4.0>,\ninclude <tunables/global>\nprofile takeone-bwrap /usr/bin/bwrap flags=(unconfined) {\n  userns,\n}\n')
+      assert.equal(readFileSync(file, 'utf8'), 'abi <abi/4.0>,\ninclude <tunables/global>\nprofile kinomend-bwrap /usr/bin/bwrap flags=(unconfined) {\n  userns,\n}\n')
       rmSync(file)
     }
     assert.ok(!blocked.ok && /No permissions to create new namespace/.test(blocked.why), 'a bubblewrap that can’t start a sandbox counts as missing')
@@ -1848,7 +1942,7 @@ async function scene3dCheck() {
       const shotDir = path.join(dir, 'shot'), outside = path.join(dir, 'outside')
       mkdirSync(shotDir); mkdirSync(outside)
       const real = realpathSync(shotDir)
-      const secret = path.join(os.homedir(), `.takeone-check-${process.pid}`)
+      const secret = path.join(os.homedir(), `.kinomend-check-${process.pid}`)
       writeFileSync(secret, 'x\n')
       try {
         const tryIt = (cmd: string) => {
@@ -1880,7 +1974,7 @@ async function scene3dCheck() {
       assert.equal(tryIt(`read x < ${JSON.stringify(path.join(realpathSync(outside), 'secret.txt'))}`), false, 'the sandbox lets a scene read another app’s temporary files')
       // Nothing outside the system, Blender, the kit and the shot: not the home folder, not /tmp or /Users/Shared.
       assert.equal(tryIt(`read x < ${JSON.stringify(path.resolve('package.json'))}`), false, 'the sandbox lets a scene read the home folder')
-      const shared = `/tmp/takeone-check-${process.pid}`
+      const shared = `/tmp/kinomend-check-${process.pid}`
       writeFileSync(shared, 'x\n')
       try { assert.equal(tryIt(`read x < ${shared}`), false, 'the sandbox lets a scene read /tmp') } finally { rmSync(shared, { force: true }) }
       assert.equal(tryIt('shopt -s nullglob; a=(/Volumes/*); [ ${#a[@]} -gt 0 ]'), false, 'the sandbox lets a scene list other disks')
@@ -1905,6 +1999,12 @@ async function scene3dCheck() {
     assert.equal(broken.ok, false)
     assert.equal(broken.stage, 'script', broken.error)
     assert.match(broken.error ?? '', /scene\.py line 8/)
+    // The kit reaches a scene as its public functions only, never as the module (whose imports include sys and os).
+    for (const reach of ['x = k.sys.modules', "x = k.os.listdir('/')", 'x = k.S', 'x = k.bpy.data', 'x = k.zlib.crc32']) {
+      const r = await renderScene(blender.path, job(ok + reach + '\n', 'preview', 30), path.join(dir, `rk${reach.length}`), ctl.signal, 120_000)
+      assert.equal(r.stage, 'script', `${reach}: ${r.error}`)
+      assert.match(r.error ?? '', /has no attribute/, reach)
+    }
     // A camera move the kit doesn't have is the scene's mistake to fix, not a silently static camera.
     const orbit = await renderScene(blender.path, job(ok.replace('k.camera(fig)', "k.camera(fig, move='somersault')"), 'preview', 30), path.join(dir, 'r5'), ctl.signal, 120_000)
     assert.equal(orbit.stage, 'script', orbit.error)
@@ -1930,10 +2030,10 @@ async function scene3dCheck() {
     if (process.platform === 'darwin') {
       // Blender itself in the sandbox, with a script that got past the guard: reading or writing outside the shot fails,
       // with Python and with Blender's own writers (a compositor File Output node, a render saved elsewhere).
-      const probeDir = path.join(dir, 'probe'), outside = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'takeone-outside-')))
+      const probeDir = path.join(dir, 'probe'), outside = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'kinomend-outside-')))
       mkdirSync(probeDir)
       writeFileSync(path.join(probeDir, 'probe.py'), ESCAPE_PROBE)
-      const secret = path.join(outside, 'secret.txt'), inTmp = `/tmp/takeone-check-${process.pid}.txt`
+      const secret = path.join(outside, 'secret.txt'), inTmp = `/tmp/kinomend-check-${process.pid}.txt`
       writeFileSync(secret, 'x\n'); writeFileSync(inTmp, 'x\n')
       try {
         const shot = path.join(dir, 'r8')
@@ -2006,7 +2106,7 @@ async function photoPassCheck() {
 
   // Files end to end, at a size where the search, the refine and full size all differ: a 1280×720 render and a
   // square "AI" picture (letterboxed, warmer, shifted) that has to be cut to shape, scaled up and lined up.
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'takeone-photo-'))
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'kinomend-photo-'))
   try {
     const RW = 1280, RH = 720
     const big = card(RW, RH)
@@ -2092,7 +2192,7 @@ async function designCheck() {
   assert.deepEqual(soundCues([{ t: 1, what: 'check' }, { t: 1.1, what: 'sound', sound: 'ding' }, { t: 3, what: 'flip' }, { t: 3, what: 'sound', sound: 'nope' }, { t: 9, what: 'reveal' }], 5),
     [{ t: 1.1, sound: 'ding' }, { t: 3, sound: 'whoosh' }])
 
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'takeone-design-'))
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'kinomend-design-'))
   try {
     const ctl = new AbortController()
     const spec = { width: 320, height: 180, fps: 30, seconds: 0.4 }

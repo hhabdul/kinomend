@@ -80,7 +80,7 @@ class Bridge {
       for (const [, p] of this.pending) { clearTimeout(p.timer); p.reject(new CodexError(reason, 503)) }
       this.pending.clear()
       this.activeTurns.clear()
-      this.emit({ method: 'takeone/bridgeExited', params: { why } })
+      this.emit({ method: 'kinomend/bridgeExited', params: { why } })
     }
     this.teardown = onGone
     // Writing to a process that just died must end the bridge cleanly, not crash the studio.
@@ -88,7 +88,7 @@ class Bridge {
     proc.on('exit', code => onGone(`exit ${code ?? '?'}`))
     proc.on('error', e => onGone(e.message))
     this.ready = (async () => {
-      await this.request('initialize', { clientInfo: { name: 'takeone', title: 'Take One', version: '1.0.0' }, capabilities: null }, 30_000, true)
+      await this.request('initialize', { clientInfo: { name: 'kinomend', title: 'Kinomend', version: '1.1.0' }, capabilities: null }, 30_000, true)
       this.write({ method: 'initialized' })
     })()
     this.ready.catch(() => { if (this.proc === proc) { proc.kill(); this.proc = null; this.ready = null } })
@@ -171,7 +171,7 @@ class Bridge {
   private async answer(msg: Message) {
     try {
       const result = await this.serverRequests(String(msg.method), (msg.params ?? {}) as Record<string, unknown>)
-      if (result === undefined) this.write({ id: msg.id, error: { code: -32601, message: 'Take One does not handle this request.' } })
+      if (result === undefined) this.write({ id: msg.id, error: { code: -32601, message: 'Kinomend does not handle this request.' } })
       else this.write({ id: msg.id, result })
     } catch (e) {
       this.write({ id: msg.id, error: { code: -32000, message: (e as Error).message } })
@@ -180,7 +180,7 @@ class Bridge {
 }
 
 /**
- * Take One's threads run with approvals off inside a sandbox, so Codex rarely asks. When it does,
+ * Kinomend's threads run with approvals off inside a sandbox, so Codex rarely asks. When it does,
  * anything that would reach outside the run's own folder is declined.
  */
 function defaultServerRequests(method: string): unknown {

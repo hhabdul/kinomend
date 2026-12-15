@@ -1,14 +1,15 @@
 'use client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react'
 import { api } from '@/lib/client/api'
 import { useReveal } from '@/lib/client/useReveal'
 import type { AssistantStatus, MacSetup } from '@/lib/types'
 import { useApp } from '../AppState'
 import { useComputer } from '../Computer'
 import { Icon, type IconName } from '../Icon'
-import { planName } from '../codex/PlanUsage'
+import { planAllowance, planName } from '../codex/PlanUsage'
+import { clock } from '@/lib/time'
 import { Reel3D, useReelStill } from './Reel3D'
 import type { ReelItem } from './reelScene'
 import { StudioCanvas } from './StudioCanvas'
@@ -38,6 +39,10 @@ export function HomeView() {
   const { settings, codex, setHandoff, setDirectorOpen, openSettings } = useApp()
   useReveal(root)
   const connected = !!codex?.signedIn || !!settings?.canCreate
+  // Until both answers are in, "nothing connected" may be false: say nothing rather than guess.
+  const loading = !codex || !settings
+  const allowance = codex?.signedIn ? planAllowance(codex.limits) : null
+  const paidReady = !!settings && !settings.planOnly && !!(settings.hasKey || settings.hasOpenRouter || settings.hasHiggsfield)
   const still = useReelStill()
 
   return (
@@ -50,20 +55,23 @@ export function HomeView() {
             Images, video, music and edits from every top model, on the AI plans you already pay for.
           </p>
           <div data-reveal style={{ '--i': 2 } as CSSProperties}>
-            <Launcher onDirector={text => { window.dispatchEvent(new CustomEvent('takeone:ask', { detail: text })); setDirectorOpen(true) }} onGo={(t, text) => { if (text && t.id !== 'editor' && t.id !== 'long') setHandoff({ id: Date.now(), mode: t.id, prompt: text }) }} />
+            <Launcher onDirector={text => { window.dispatchEvent(new CustomEvent('kinomend:ask', { detail: text })); setDirectorOpen(true) }} onGo={(t, text) => { if (text && t.id !== 'editor' && t.id !== 'long') setHandoff({ id: Date.now(), mode: t.id, prompt: text }) }} />
           </div>
           <p className="hero-plan" data-reveal style={{ '--i': 3 } as CSSProperties}>
             {codex?.signedIn
-              ? <><span className="dot on" /><span>ChatGPT {planName(codex.plan)} connected. Images and motion are included.</span></>
+              ? allowance?.atLimit
+                ? <><span className="dot wait" /><span>ChatGPT {planName(codex.plan)} is at its limit{allowance.resetsAt ? ` until ${clock(allowance.resetsAt)}` : ''}.{paidReady ? ' Paid models still work.' : ''}</span></>
+                : <><span className="dot on" /><span>ChatGPT {planName(codex.plan)} connected. Images and motion are included.</span></>
               : connected ? <><span className="dot on" /><span>Ready to create.</span></>
-                : <><span className="dot" /><span>Nothing connected yet. <button className="link-button" onClick={() => openSettings('plans')}>Connect a plan</button></span></>}
+                : loading ? null
+                  : <><span className="dot" /><span>Nothing connected yet. <button className="link-button" onClick={() => openSettings('plans')}>Connect a plan</button></span></>}
           </p>
         </div>
         <p className="stage-hint">{still ? 'Click a screen to open that studio.' : 'Drag the reel. Click a screen to open that studio.'}</p>
       </section>
 
       <div className="home-inner">
-        <TwoWays onDirector={() => setDirectorOpen(true)} onConnect={() => openSettings('mac')} />
+        <TwoWays onDirector={() => setDirectorOpen(true)} onConnect={() => router.push('/settings?s=mac#from-your-ai')} />
 
         <section className="home-section">
           <div className="home-head" data-reveal><h2>Six studios. One box to ask.</h2></div>
@@ -81,18 +89,18 @@ export function HomeView() {
           </div>
         </section>
 
-        <Plans connectedChatGPT={!!codex?.signedIn} plan={codex?.signedIn ? planName(codex.plan) : null} keys={!!(settings?.hasKey || settings?.hasOpenRouter || settings?.hasHiggsfield)} onOpen={() => openSettings('plans')} onKeys={() => openSettings('keys')} />
+        <Plans connectedChatGPT={!!codex?.signedIn} atLimit={!!allowance?.atLimit} plan={codex?.signedIn ? planName(codex.plan) : null} keys={!!(settings?.hasKey || settings?.hasOpenRouter || settings?.hasHiggsfield)} onOpen={() => openSettings('plans')} onKeys={() => openSettings('keys')} />
 
       </div>
     </div>
   )
 }
 
-const EXAMPLE = 'Use Take One to make a 30-second vertical ad for my bakery: three shots, warm morning light, upbeat music and a voiceover, cut together in the Editor.'
+const EXAMPLE = 'Use Kinomend to make a 30-second vertical ad for my bakery: three shots, warm morning light, upbeat music and a voiceover, cut together in the Editor.'
 const AI_APPS = [['claude', 'Claude Code'], ['codex', 'Codex']] as const
 
 /**
- * The two ways to use Take One. The recommended one: your AI (Claude Code, Codex or any MCP app) runs the
+ * The two ways to use Kinomend. The recommended one: your AI (Claude Code, Codex or any MCP app) runs the
  * studio while you watch. The other: you work in the studios yourself, with the Director to hand.
  */
 function TwoWays({ onDirector, onConnect }: { onDirector: () => void; onConnect: () => void }) {
@@ -152,8 +160,8 @@ function TwoWays({ onDirector, onConnect }: { onDirector: () => void; onConnect:
   )
 }
 
-/** The plans Take One runs on, each with its live state; one tap opens its settings. */
-function Plans({ connectedChatGPT, plan, keys, onOpen, onKeys }: { connectedChatGPT: boolean; plan: string | null; keys: boolean; onOpen: () => void; onKeys: () => void }) {
+/** The plans Kinomend runs on, each with its live state; one tap opens its settings. */
+function Plans({ connectedChatGPT, atLimit, plan, keys, onOpen, onKeys }: { connectedChatGPT: boolean; atLimit: boolean; plan: string | null; keys: boolean; onOpen: () => void; onKeys: () => void }) {
   const [others, setOthers] = useState<AssistantStatus[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -162,8 +170,8 @@ function Plans({ connectedChatGPT, plan, keys, onOpen, onKeys }: { connectedChat
     api.assistants.list().then(r => { if (alive) { setOthers(r.assistants); setFailed(false) } }, () => { if (alive) setFailed(true) })
     return () => { alive = false }
   }, [attempt])
-  const rows: { id: string; name: string; state: string; on: boolean }[] = [
-    { id: 'chatgpt', name: 'ChatGPT', state: connectedChatGPT ? `${plan ?? 'Plan'} connected` : 'Not connected', on: connectedChatGPT },
+  const rows: { id: string; name: string; state: string; on: boolean; wait?: boolean }[] = [
+    { id: 'chatgpt', name: 'ChatGPT', state: !connectedChatGPT ? 'Not connected' : atLimit ? `${plan ?? 'Plan'} at its limit` : `${plan ?? 'Plan'} connected`, on: connectedChatGPT, wait: connectedChatGPT && atLimit },
     ...(others ?? []).map(a => ({ id: a.id, name: a.name.replace(/ \(.*\)$/, ''), state: a.installed && a.signedIn ? 'Connected' : a.installed ? 'Needs sign-in' : 'Not set up', on: !!(a.installed && a.signedIn) })),
   ]
   const ready = rows.filter(r => r.on).length + (keys ? 1 : 0)
@@ -175,7 +183,7 @@ function Plans({ connectedChatGPT, plan, keys, onOpen, onKeys }: { connectedChat
       {failed && <p className="plan-error" role="status">Couldn’t check your other plans. <button className="link-button" onClick={() => setAttempt(a => a + 1)}>Try again</button></p>}
       <div className="plan-strip" data-reveal>
         {rows.map(r => (
-          <button key={r.id} className={`plan-card${r.on ? ' on' : ''}`} onClick={onOpen}>
+          <button key={r.id} className={`plan-card${r.on ? ' on' : ''}${r.wait ? ' wait' : ''}`} onClick={onOpen}>
             <strong>{r.name}</strong>
             <span><span className="dot" />{r.state}</span>
           </button>
@@ -190,15 +198,37 @@ function Plans({ connectedChatGPT, plan, keys, onOpen, onKeys }: { connectedChat
   )
 }
 
+/**
+ * The idea typed on Home, kept for this tab so going elsewhere and back (or a reload) doesn't lose it. Memory holds
+ * the live copy; storage only carries it over a reload, so blocked storage can't stop typing.
+ */
+const DRAFT_KEY = 'kinomend:home-draft'
+const draftListeners = new Set<() => void>()
+let draft: string | null = null
+const readDraft = () => {
+  if (draft === null) { try { draft = sessionStorage.getItem(DRAFT_KEY) ?? '' } catch { draft = '' } }
+  return draft
+}
+const writeDraft = (text: string) => {
+  draft = text
+  try { if (text) sessionStorage.setItem(DRAFT_KEY, text); else sessionStorage.removeItem(DRAFT_KEY) } catch { /* blocked or full: memory keeps it until the page closes */ }
+  draftListeners.forEach(l => l())
+}
+const subscribeDraft = (l: () => void) => { draftListeners.add(l); return () => { draftListeners.delete(l) } }
+
 /** One box for everything: pick what to make, type it, go. The Director takes it from there if asked. */
 function Launcher({ onGo, onDirector }: { onGo: (t: Target, text: string) => void; onDirector: (text: string) => void }) {
   const router = useRouter()
   const [target, setTarget] = useState<Target>(TARGETS[0])
-  const [text, setText] = useState('')
+  // The server has no draft; the browser's copy takes over once the page is live.
+  const text = useSyncExternalStore(subscribeDraft, readDraft, () => '')
+  const setText = writeDraft
   const choices = TARGETS.filter(t => t.id !== 'editor')
   const go = (e?: FormEvent) => {
     e?.preventDefault()
     onGo(target, text.trim())
+    // It goes with the hand-off; the studio keeps its own draft from here.
+    if (text.trim()) setText('')
     router.push(target.id === 'long' && text.trim() ? `/long?idea=${encodeURIComponent(text.trim().slice(0, 600))}` : target.href)
   }
   return (
@@ -213,7 +243,7 @@ function Launcher({ onGo, onDirector }: { onGo: (t: Target, text: string) => voi
       <textarea value={text} onChange={e => setText(e.target.value)} placeholder={target.placeholder} aria-label={`Describe the ${target.label.toLowerCase()}`} rows={2}
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) go(e) }} />
       <div className="launcher-row">
-        <button type="button" className="quiet" disabled={!text.trim()} onClick={() => onDirector(text.trim())}><Icon name="sparkle" />Ask the Director</button>
+        <button type="button" className="quiet" disabled={!text.trim()} onClick={() => { onDirector(text.trim()); setText('') }}><Icon name="sparkle" />Ask the Director</button>
         <button type="submit" className="primary" data-magnetic>{text.trim() ? 'Make it' : `Open ${target.label}`}</button>
       </div>
     </form>

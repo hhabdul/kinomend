@@ -41,7 +41,7 @@ export function ProjectSettings({ project, onClose, onCanvas, brand, onBrand, on
     <Dialog title="Project settings" onClose={onClose} className="ed-settings">
       <div className="ed-settings-grid">
         <section className="ed-panel" aria-label="Frame">
-          <div className="ed-grid4">
+          <div className="ed-grid4 ed-frame-row">
             <label className="ed-field"><span>Size</span>
               <select value={current ? `${current.w}x${current.h}` : 'custom'} onChange={e => {
                 const s = sizes.find(x => `${x.w}x${x.h}` === e.target.value)

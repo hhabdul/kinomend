@@ -1,5 +1,5 @@
 // Cuts the subject (the dish, the product) out of a photo with Apple's Vision framework, on this Mac.
-// Take One compiles this once into data/bin and runs it per photo; see src/lib/server/finish.ts.
+// Kinomend compiles this once into data/bin and runs it per photo; see src/lib/server/finish.ts.
 //
 // usage: cutout <in-image> <out.png>
 // Prints "<width> <height>" of the written PNG. Exit codes: 2 usage, 3 unreadable, 5 no subject found, 4/6 Vision errors.

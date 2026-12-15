@@ -2,14 +2,16 @@
 import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError } from '@/lib/client/api'
-import { acceptsImages, buildInput, estimate, frameFields, keepsFrames, type MediaState } from '@/lib/client/compose'
+import { acceptsImages, buildInput, estimate, frameFields, keepsFrames, shown, type MediaState } from '@/lib/client/compose'
 import { MODES, pickById, picksFor, PROVIDER_LABEL, providerOfId, sameModelOn } from '@/lib/featured'
 import { applyPresets, CAMERA_MOVES, LOOKS } from '@/lib/presets'
 import { unfinished } from '@/lib/library/sets'
 import { formatUsd } from '@/lib/pricing'
+import { clock } from '@/lib/time'
 import type { CatalogModel, Field, Mode, ModelSchema, OrBalance, Provider } from '@/lib/types'
 import { useApp, type Handoff } from '../AppState'
 import { Icon } from '../Icon'
+import { planAllowance } from '../codex/PlanUsage'
 import { FieldControl } from './FieldControl'
 import { JobCard } from './JobCard'
 import { ActionNudge } from './ActionNudge'
@@ -48,13 +50,25 @@ type RunOn = 'cheapest' | Provider
 /** Services charged per run. */
 const PAID: string[] = ['fal', 'higgsfield', 'openrouter']
 type Saved = { selected?: string[]; values?: Record<string, unknown>; presets?: string[]; runOn?: RunOn }
-const storeKey = (mode: Mode) => `takeone.studio.${mode}`
+const storeKey = (mode: Mode) => `kinomend.studio.${mode}`
 function loadSaved(mode: Mode): Saved { try { return JSON.parse(localStorage.getItem(storeKey(mode)) ?? '{}') } catch { return {} } }
 function save(mode: Mode, s: Saved) { try { localStorage.setItem(storeKey(mode), JSON.stringify(s)) } catch { /* private mode */ } }
 /** The prompt being written, kept for this tab only: a trip to Settings or a reload doesn't lose it, a new day starts clean. */
-const draftKey = (mode: Mode) => `takeone.studio.${mode}.draft`
+const draftKey = (mode: Mode) => `kinomend.studio.${mode}.draft`
 function loadDraft(mode: Mode): string { try { return sessionStorage.getItem(draftKey(mode)) ?? '' } catch { return '' } }
 function saveDraft(mode: Mode, text: string) { try { if (text) sessionStorage.setItem(draftKey(mode), text); else sessionStorage.removeItem(draftKey(mode)) } catch { /* private mode */ } }
+/** The pictures and clips attached to that draft, by the links the studio serves them at (a local preview can't outlive the page). */
+const draftMediaKey = (mode: Mode) => `kinomend.studio.${mode}.media`
+const lasting = (media: MediaState): MediaState => Object.fromEntries(Object.entries(media)
+  .map(([k, list]) => [k, Array.isArray(list) ? list.filter(u => typeof u === 'string' && !/^(blob|data):/.test(u)) : []] as const)
+  .filter(([, list]) => list.length))
+function loadDraftMedia(mode: Mode): MediaState {
+  try { const m: unknown = JSON.parse(sessionStorage.getItem(draftMediaKey(mode)) ?? '{}'); return m && typeof m === 'object' ? lasting(m as MediaState) : {} } catch { return {} }
+}
+function saveDraftMedia(mode: Mode, media: MediaState) {
+  const keep = lasting(media)
+  try { if (Object.keys(keep).length) sessionStorage.setItem(draftMediaKey(mode), JSON.stringify(keep)); else sessionStorage.removeItem(draftMediaKey(mode)) } catch { /* private mode */ }
+}
 
 /** Where the composer starts: a ?model= link, a hand-off from another page, or your last session here. */
 function initialState(mode: Mode, fromUrl: string | null, h: Handoff | null) {
@@ -70,8 +84,10 @@ function initialState(mode: Mode, fromUrl: string | null, h: Handoff | null) {
     presets: saved.presets ?? [],
     runOn: (saved.runOn ?? 'cheapest') as RunOn,
     prompt: h ? '' : loadDraft(mode),
-    values: (h ? {} : saved.values ?? {}) as Record<string, unknown>,
-    media: {} as MediaState,
+    // A hand-off with settings of its own (Reuse settings) starts from those; one that brings only words (Home) keeps
+    // the shape and size chosen here last time.
+    values: (h && Object.keys(h.input ?? {}).some(k => k !== 'prompt' && k !== 'text') ? {} : saved.values ?? {}) as Record<string, unknown>,
+    media: (h ? {} : loadDraftMedia(mode)) as MediaState,
     pendingMedia: null as { url: string; field?: string }[] | null,
   }
   if (!h) return out
@@ -109,13 +125,21 @@ function resRank(r: unknown) {
 }
 
 export function Studio({ mode }: { mode: Mode }) {
-  const { jobs, jobsLoaded, upsertJob, toast, settings, openSettings, setConnectOpen, handoff, setHandoff, reloadSpend } = useApp()
+  const { jobs, jobsLoaded, upsertJob, toast, settings, openSettings, setConnectOpen, handoff, setHandoff, reloadSpend, codex } = useApp()
   const [openedAt] = useState(() => Date.now())
   const params = useSearchParams()
   const info = MODES.find(m => m.mode === mode)!
   const framesMode = mode === 'image' || mode === 'video'
 
   const [initial] = useState(() => initialState(mode, params.get('model'), handoff && handoff.mode === mode ? handoff : null))
+  // A link's ?model= picks the model once; left in the address, a reload would undo a model chosen since.
+  const linkedModel = params.get('model')
+  useEffect(() => {
+    if (!linkedModel) return
+    const url = new URL(window.location.href)
+    url.searchParams.delete('model')
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+  }, [linkedModel])
   const [catalog, setCatalog] = useState<CatalogModel[]>([])
   const [catalogError, setCatalogError] = useState<string | null>(null)
   const [selected, setSelected] = useState<string[]>(initial.selected)
@@ -218,6 +242,7 @@ export function Studio({ mode }: { mode: Mode }) {
   // Remember choices per mode.
   useEffect(() => { save(mode, { selected, values, presets, runOn }) }, [mode, selected, values, presets, runOn])
   useEffect(() => { saveDraft(mode, prompt) }, [mode, prompt])
+  useEffect(() => { saveDraftMedia(mode, media) }, [mode, media])
 
   // ---------- Inputs and cost for every selected model ----------
   const finalPrompt = useMemo(() => {
@@ -294,6 +319,9 @@ export function Studio({ mode }: { mode: Mode }) {
   const allOnPlan = plans.length > 0 && plans.every(p => providerOfId(p.endpoint) === 'codex')
   /** With "Use my plans only" on: the chosen models that are charged per run, by name. */
   // Only once the catalog is in: before that a model's plan twin isn't known yet.
+  // A run on the plan while it's at its limit fails, so say it before Generate, not after.
+  const allowance = codex?.signedIn ? planAllowance(codex.limits) : null
+  const onPlanAtLimit = allowance?.atLimit && plans.some(p => providerOfId(p.endpoint) === 'codex') ? allowance : null
   const notInPlan = byId.size ? plans.filter(p => offPlan(p.endpoint)).map(p => p.title).join(' and ') : ''
   const orPlans = plans.filter(p => providerOfId(p.endpoint) === 'openrouter')
   const orCost = orPlans.length && orPlans.every(p => p.cost != null) ? orPlans.reduce((s, p) => s + (p.cost ?? 0), 0) : null
@@ -361,7 +389,9 @@ export function Studio({ mode }: { mode: Mode }) {
   const seedField = primarySchema?.fields.find(f => f.role === 'seed')
   const resOptions = (resField?.options ?? []).slice().sort((a, b) => resRank(a) - resRank(b))
   const draftRes = resOptions.find(o => /^480p$/i.test(String(o))) ?? resOptions[0]
-  const finalRes = resOptions.find(o => /^1080p$/i.test(String(o))) ?? resOptions.at(-1)
+  // The final is made at the resolution the person chose, so a draft is only offered when it is smaller than that.
+  const chosenRes = resField ? shown(resField, values) as string | number | undefined : undefined
+  const finalRes = chosenRes !== undefined && resOptions.some(o => String(o) === String(chosenRes)) ? chosenRes : resOptions.find(o => /^1080p$/i.test(String(o))) ?? resOptions.at(-1)
   const canDraft = mode === 'video' && selected.length === 1 && !!resField && draftRes !== undefined && finalRes !== undefined && resRank(draftRes) < resRank(finalRes)
   const seedNow = seedField ? values[seedField.name] : undefined
   const draftOver = canDraft ? { [resField!.name]: draftRes, ...(seedField && seedNow != null ? { [seedField.name]: seedNow } : {}) } : null
@@ -369,7 +399,8 @@ export function Studio({ mode }: { mode: Mode }) {
   const draftCost = draftOver ? withValues(draftOver)[0]?.cost ?? null : null
   const finalCost = finalOver ? withValues(finalOver)[0]?.cost ?? null : null
   // Drafts only help when a run costs money; on a plan the full version costs the same nothing.
-  const draftable = canDraft && !allOnPlan && finalCost != null && finalCost > 0
+  // ... and only when the draft really costs less (some models charge the same at every size).
+  const draftable = canDraft && !allOnPlan && finalCost != null && finalCost > 0 && draftCost != null && draftCost < finalCost
   const [draftFirst, setDraftFirst] = useState(false)
   const [drafted, setDrafted] = useState(false)
   const shownCost = draftable && draftFirst ? draftCost : totalCost
@@ -610,6 +641,7 @@ export function Studio({ mode }: { mode: Mode }) {
           {orCost != null && orLeft?.left != null && orCost > orLeft.left && <span className="foot-note warn">This costs {formatUsd(orCost)}; you have {formatUsd(orLeft.left)} left on OpenRouter.</span>}
           {settings && !settings.canCreate && <span className="foot-note">{settings.planOnly ? 'Connect your ChatGPT plan to start.' : 'Connect your ChatGPT plan, or add a key in Settings, to start.'} <button className="link" onClick={() => setConnectOpen(true)}>Connect ChatGPT</button></span>}
           {notInPlan && <span className="foot-note warn">{notInPlan} {notInPlan.includes(' and ') ? 'are' : 'is'} charged per run, and you’ve chosen plans only. Pick a model in your plan, or <button className="link" onClick={() => openSettings('spending')}>change that</button>.</span>}
+          {onPlanAtLimit && <span className="foot-note warn">Your ChatGPT plan is at its limit{onPlanAtLimit.resetsAt ? ` until ${clock(onPlanAtLimit.resetsAt)}` : ''}, so this won’t run on it before then.{runChoices.length > 1 ? ' Pick another service under More settings, Run on.' : ''}</span>}
           {allOnPlan && settings && !settings.hasCodex && settings.canCreate &&<span className="foot-note warn">This runs on your ChatGPT plan. <button className="link" onClick={() => setConnectOpen(true)}>Connect ChatGPT</button></span>}
         </div>
       </section>

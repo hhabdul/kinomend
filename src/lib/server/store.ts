@@ -2,6 +2,7 @@ import 'server-only'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import type { CastMember, Collection, Job, Settings } from '../types'
+import { currentJobType } from '../brand'
 
 /**
  * Everything lives in ./data next to the app: small JSON files plus a media folder.
@@ -36,7 +37,11 @@ async function locked<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 async function readJson<T>(file: string, fallback: T): Promise<T> {
-  try { return JSON.parse(await fs.readFile(path.join(DATA_DIR, file), 'utf8')) as T } catch { return fallback }
+  let value: T
+  try { value = JSON.parse(await fs.readFile(path.join(DATA_DIR, file), 'utf8')) as T } catch { return fallback }
+  // Library entries saved by older versions carry the studio's own job types under an older prefix.
+  if (file === 'jobs.json' && Array.isArray(value)) for (const j of value as Job[]) if (typeof j.endpoint === 'string') j.endpoint = currentJobType(j.endpoint)
+  return value
 }
 
 async function writeJson(file: string, value: unknown) {

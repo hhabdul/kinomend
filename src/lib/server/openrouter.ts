@@ -24,7 +24,7 @@ const OR_ORIGIN = 'https://openrouter.ai'
 export const OR_API = `${OR_ORIGIN}/api/v1`
 export const OR_PREFIX = 'openrouter:'
 const MAX_AGE = 12 * 3600 * 1000
-const HEADERS = { 'HTTP-Referer': 'http://127.0.0.1:3777', 'X-Title': 'Take One' }
+const HEADERS = { 'HTTP-Referer': 'http://127.0.0.1:3777', 'X-Title': 'Kinomend' }
 
 export async function orKey(): Promise<{ key: string | null; source: 'settings' | 'env' | null }> {
   const s = await getSettings()

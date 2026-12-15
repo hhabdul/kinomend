@@ -1,8 +1,9 @@
 import { existsSync, promises as fs } from 'node:fs'
 import path from 'node:path'
+import { brandEnv } from '../brand'
 
 /**
- * The Blender Skills pack (arjun988/blender-skills, MIT) that Take One follows every time it works in Blender:
+ * The Blender Skills pack (arjun988/blender-skills, MIT) that Kinomend follows every time it works in Blender:
  * 95 specialist guides (hard surface, rigging, materials, lighting, cameras, QA, art styles...) kept as plain
  * Markdown in `blender-skills/skills`, unchanged from the source (see `blender-skills/SOURCE.md`).
  *
@@ -18,9 +19,9 @@ import path from 'node:path'
 const PACK = ['src', 'lib', 'server', 'blender-skills', 'skills']
 
 function packDir(): string {
-  const roots = [process.env.TAKEONE_ROOT, process.cwd(), path.resolve(process.cwd(), '..')].filter((r): r is string => !!r)
+  const roots = [brandEnv('ROOT'), process.cwd(), path.resolve(process.cwd(), '..')].filter((r): r is string => !!r)
   for (const r of roots) { const d = path.join(r, ...PACK); if (existsSync(d)) return d }
-  throw new Error(`The Blender Skills pack isn’t where Take One expects it (${PACK.join('/')} under ${roots[0] ?? 'the working folder'}).`)
+  throw new Error(`The Blender Skills pack isn’t where Kinomend expects it (${PACK.join('/')} under ${roots[0] ?? 'the working folder'}).`)
 }
 
 export type Skill = {
@@ -67,7 +68,7 @@ export function listSkills(): Promise<Skill[]> {
       })
     }
     // An empty or headless pack would otherwise look like a working one that has nothing to say.
-    if (!skills.some(s => s.role === 'orchestrator')) throw new Error(`The Blender Skills pack is incomplete (${skills.length} guides, no director). Reinstall or update Take One.`)
+    if (!skills.some(s => s.role === 'orchestrator')) throw new Error(`The Blender Skills pack is incomplete (${skills.length} guides, no director). Reinstall or update Kinomend.`)
     return skills.sort((a, b) => a.name.localeCompare(b.name))
   })().catch(e => { index = undefined; throw e }))
 }
@@ -167,7 +168,7 @@ export async function craftBrief(task: string, budget = 9000): Promise<string> {
   for (const name of names) {
     const body = await readSkill(name)
     // A guide the scene writer always relies on (or one the router just named) missing is a broken pack, not an empty note.
-    if (!body) throw new Error(`The Blender Skills pack has no "${name}" guide. Reinstall or update Take One.`)
+    if (!body) throw new Error(`The Blender Skills pack has no "${name}" guide. Reinstall or update Kinomend.`)
     parts.push(`### ${name}\n${excerpt(body.replace(/^# .*\n+/, ''), each)}`)
   }
   return [

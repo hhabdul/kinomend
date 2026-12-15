@@ -40,7 +40,7 @@ function once(url: URL, headers: Record<string, string>, signal: AbortSignal): P
   return new Promise((resolve, reject) => {
     if (url.protocol !== 'https:') return reject(new Error('the result link isn’t https'))
     if (net.isIP(url.hostname.replace(/^\[|\]$/g, '')) && isPrivateIp(url.hostname.replace(/^\[|\]$/g, ''))) return reject(new Error('the result link points at a private network address'))
-    const req = https.get(url, { headers: { 'User-Agent': 'TakeOne', ...headers }, lookup: safeLookup, signal }, res => {
+    const req = https.get(url, { headers: { 'User-Agent': 'Kinomend', ...headers }, lookup: safeLookup, signal }, res => {
       const status = res.statusCode ?? 0
       if (status >= 300 && status < 400 && res.headers.location) { res.resume(); return resolve({ status, location: res.headers.location, contentType: '', data: Buffer.alloc(0) }) }
       const chunks: Buffer[] = []

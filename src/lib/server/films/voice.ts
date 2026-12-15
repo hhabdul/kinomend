@@ -55,9 +55,9 @@ export function macVoice(): Promise<string | null> {
 /** Windows' speech voices (the ones System.Speech can use), as "Name|culture" lines. */
 const WINDOWS_VOICES = "Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).GetInstalledVoices() | Where-Object { $_.Enabled } | ForEach-Object { $_.VoiceInfo.Name + '|' + $_.VoiceInfo.Culture.Name }"
 /** Reads the words from a file into a WAV; the paths come in through the environment, never through the script text. */
-const WINDOWS_SPEAK = "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; try { $s.SelectVoice($env:TAKEONE_VOICE); $s.Rate = [int]$env:TAKEONE_RATE; $s.SetOutputToWaveFile($env:TAKEONE_OUT); $s.Speak([IO.File]::ReadAllText($env:TAKEONE_TEXT)) } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 } finally { $s.Dispose() }"
+const WINDOWS_SPEAK = "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; try { $s.SelectVoice($env:KINOMEND_VOICE); $s.Rate = [int]$env:KINOMEND_RATE; $s.SetOutputToWaveFile($env:KINOMEND_OUT); $s.Speak([IO.File]::ReadAllText($env:KINOMEND_TEXT)) } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 } finally { $s.Dispose() }"
 
-/** The best English voice on this computer, or null when it has none Take One can use. */
+/** The best English voice on this computer, or null when it has none Kinomend can use. */
 export function localVoice(): Promise<string | null> {
   if (USE_APPLE) return macVoice()
   return (g.__localVoice ??= (async () => {
@@ -164,7 +164,7 @@ export async function speakLocal(text: string, out: string, signal?: AbortSignal
   try {
     try {
       if (OS_NAME === 'windows') {
-        await sh('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_SPEAK], signal, 5 * 60_000, { TAKEONE_VOICE: voice, TAKEONE_OUT: `${base}.speech.wav`, TAKEONE_TEXT: `${base}.txt`, TAKEONE_RATE: String(speed.windows) })
+        await sh('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_SPEAK], signal, 5 * 60_000, { KINOMEND_VOICE: voice, KINOMEND_OUT: `${base}.speech.wav`, KINOMEND_TEXT: `${base}.txt`, KINOMEND_RATE: String(speed.windows) })
       } else {
         await sh('espeak-ng', ['-v', voice === 'espeak-ng' ? 'en-us' : voice, '-s', String(speed.espeak), '-f', `${base}.txt`, '-w', `${base}.speech.wav`], signal)
       }

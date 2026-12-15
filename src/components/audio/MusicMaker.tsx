@@ -12,7 +12,7 @@ import { Icon } from '../Icon'
 import { onRovingKeys, rovingTab } from '../roving'
 import { isSuperseded, useSynth } from './useSynth'
 
-const SPEC_KEY = 'takeone.music.spec'
+const SPEC_KEY = 'kinomend.music.spec'
 /** The preview loops one turn of the chords. */
 const PREVIEW_BARS = 4
 const LENGTHS = [30, 60, 120, 300]

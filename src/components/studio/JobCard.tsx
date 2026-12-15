@@ -66,7 +66,7 @@ export function JobCard({ job }: { job: Job }) {
         )}
         {job.status === 'canceled' && <div className="job-failed" style={{ color: 'var(--text-2)' }}><strong>Stopped</strong></div>}
         {job.status === 'done' && visible.map((o, i) => (
-          <button key={o.url} className="cell" onClick={() => setViewer({ job, index: i })} aria-label="Open" draggable onDragStart={e => e.dataTransfer.setData('text/x-takeone-media', o.url)}>
+          <button key={o.url} className="cell" onClick={() => setViewer({ job, index: i })} aria-label="Open" draggable onDragStart={e => e.dataTransfer.setData('text/x-kinomend-media', o.url)}>
             {o.kind === 'image' && <img src={o.url} alt={job.prompt} loading="lazy" />}
             {o.kind === 'video' && (
               <>

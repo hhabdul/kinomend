@@ -8,8 +8,9 @@ import { useApp } from '../AppState'
 import { Dialog } from '../Chrome'
 import { Icon } from '../Icon'
 
-export function priceText(p: Pricing | undefined, from = true): string {
-  if (p?.unit === 'plan') return 'In your ChatGPT plan'
+/** `badged`: the row already shows an "In your plan" badge, so a plan price says only "Included". */
+export function priceText(p: Pricing | undefined, from = true, badged = false): string {
+  if (p?.unit === 'plan') return badged ? 'Included' : 'In your ChatGPT plan'
   if (!p || !p.base) return p?.unit === 'tokens' ? 'Billed by tokens' : 'Price not listed'
   return `${from && p.tiers.length > 1 ? 'from ' : ''}${formatUsd(p.base)} ${unitLabel(p.unit)}`
 }
@@ -47,12 +48,14 @@ export function ModelPicker({ mode, catalog, selected, compare, onCompare, onSel
     else onSelect([...selected, id])
   }
 
-  const pin = async (id: string) => {
-    const list = settings?.pinned?.[mode] ?? []
-    const next = list.includes(id) ? list.filter(x => x !== id) : [...list, id]
-    await api.saveSettings({ pinned: { ...(settings?.pinned ?? {}), [mode]: next } })
+  // Says whether to add or remove rather than toggling, and reads the saved picks fresh: an Undo pressed seconds later
+  // must not write back a list from before another pick changed.
+  const pin = async (id: string, on = !(settings?.pinned?.[mode] ?? []).includes(id)) => {
+    const pinned = (await api.settings()).pinned ?? {}
+    const list = (pinned[mode] ?? []).filter(x => x !== id)
+    await api.saveSettings({ pinned: { ...pinned, [mode]: on ? [...list, id] : list } })
     await reloadSettings()
-    toast({ text: list.includes(id) ? 'Removed from your picks.' : 'Added to your picks.' })
+    toast(on ? { text: 'Added to your picks.' } : { text: 'Removed from your picks.', action: { label: 'Undo', run: () => { void pin(id, true) } } })
   }
 
   const all = useMemo(() => {
@@ -89,13 +92,18 @@ export function ModelPicker({ mode, catalog, selected, compare, onCompare, onSel
               <div className="pick-group">Your picks</div>
               <div className="pick-grid">
                 {pinned.map(m => (
-                  <button key={m.id} className="pick" aria-pressed={selected.includes(m.id)} onClick={() => toggle(m.id)}>
-                    <span className="top"><strong>{m.title}</strong></span>
-                    <span className="maker">{m.lab ?? m.id}</span>
-                    <span className="blurb">{m.description.slice(0, 90)}</span>
-                    <span className="facts"><span className="faint">{m.category}</span><span className="price">{priceText(m.pricing)}</span></span>
-                    {selected.includes(m.id) && <span className="check"><Icon name="check" /></span>}
-                  </button>
+                  <div key={m.id} className="pinned-pick">
+                    <button className="pick" aria-pressed={selected.includes(m.id)} onClick={() => toggle(m.id)}>
+                      <span className="top"><strong>{m.title}</strong></span>
+                      <span className="maker">{m.lab ?? m.id}</span>
+                      <span className="blurb">{m.description.slice(0, 90)}</span>
+                      <span className="facts"><span className="faint">{m.category}</span><span className="price">{priceText(m.pricing)}</span></span>
+                      {selected.includes(m.id) && <span className="check"><Icon name="check" /></span>}
+                    </button>
+                    <button className="icon-button unpin" onClick={() => pin(m.id)} aria-label={`Remove ${m.title} from your picks`} title="Remove from your picks">
+                      <Icon name="close" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </>
@@ -112,7 +120,7 @@ export function ModelPicker({ mode, catalog, selected, compare, onCompare, onSel
                       <span className="top"><strong>{p.name}</strong>{p.badge && !on && <span className={badgeClass(p.badge)}>{p.badge}</span>}</span>
                       <span className="maker">{p.maker}{p.withImage ? (mode === 'video' ? ', text or image' : ', accepts references') : ''}</span>
                       <span className="blurb">{p.blurb}</span>
-                      <span className="facts"><QualityBar elo={p.elo} /><span className="price">{m ? priceText(m.pricing) : catalog.length ? 'Not listed' : '…'}</span></span>
+                      <span className="facts"><QualityBar elo={p.elo} /><span className="price">{m ? priceText(m.pricing, true, p.badge === 'In your plan' && !on) : catalog.length ? 'Not listed' : '…'}</span></span>
                       {on && <span className="check"><Icon name="check" /></span>}
                     </button>
                   )

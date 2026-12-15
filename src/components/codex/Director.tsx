@@ -6,12 +6,12 @@ import { applyChatEvent, onDirectorEvents, type ChatEvent } from '@/lib/client/d
 import type { AssistantId, AssistantStatus, ChatEntry, ChatSummary, ChatThread, Job } from '@/lib/types'
 import { useApp } from '../AppState'
 import { Icon } from '../Icon'
-import { leftPercent, planName } from './PlanUsage'
+import { planAllowance, planName, resets } from './PlanUsage'
 import { Prose, type OpenJob } from './Prose'
 
-const CHAT = 'takeone.director.chat'
-const DRAFT = 'takeone.director.draft'
-const PREFS = 'takeone.director.prefs'
+const CHAT = 'kinomend.director.chat'
+const DRAFT = 'kinomend.director.draft'
+const PREFS = 'kinomend.director.prefs'
 const EFFORTS = [{ id: 'low', label: 'Quick' }, { id: 'medium', label: 'Balanced' }, { id: 'high', label: 'Deep' }] as const
 /** Where the panel covers the whole screen (matches codex.css). */
 const PHONE = '(max-width: 860px)'
@@ -187,8 +187,8 @@ export function Director() {
   // Home's "Ask the Director" hands over what was typed there; it lands in the box, ready to send.
   useEffect(() => {
     const onAsk = (e: Event) => { const text = (e as CustomEvent<unknown>).detail; if (typeof text === 'string' && text) { setThread(null); setDraft(text.slice(0, 4000)) } }
-    window.addEventListener('takeone:ask', onAsk)
-    return () => window.removeEventListener('takeone:ask', onAsk)
+    window.addEventListener('kinomend:ask', onAsk)
+    return () => window.removeEventListener('kinomend:ask', onAsk)
   }, [])
   useEffect(() => { store.set(PREFS, JSON.stringify(prefs)) }, [prefs])
 
@@ -306,8 +306,8 @@ export function Director() {
   const canStop = !!thread?.id
   const entries = thread?.entries ?? []
   const library = jobs.filter(j => !j.trashedAt && j.status === 'done' && firstMedia(j)?.kind === 'image').slice(0, 18)
-  const usage = runsOn === 'chatgpt' ? codex?.limits?.fiveHour : null
-  const left = usage ? leftPercent(usage) : null
+  const allowance = runsOn === 'chatgpt' ? planAllowance(codex?.limits) : null
+  const back = allowance?.resetsAt ? `, back ${resets(allowance.resetsAt)}` : ''
   const suggestions = [
     viewer ? 'Make the open result golden hour, keep everything else' : 'A product photo of a glass perfume bottle on wet black stone',
     'A 9:16 ad for a coffee brand: three shots, then cut it in the Editor',
@@ -369,7 +369,9 @@ export function Director() {
 
           <div className="dr-compose">
             {error && <p className="inline-error" role="alert">{error}</p>}
-            {left !== null && left <= 15 && <p className="help warn">{left}% of this 5-hour allowance left. Big batches will wait or move to paid models.</p>}
+            {allowance?.atLimit
+              ? <p className="help warn">{plan?.name ?? 'This plan'} is at its limit{back}.{ready.length > 1 && !thread?.id ? ' Pick another plan below to keep going.' : ''}</p>
+              : allowance && allowance.left <= 15 && <p className="help warn">{allowance.left}% of this plan’s allowance left {allowance.span}. Big batches will wait or move to paid models.</p>}
             {attached.length > 0 && (
               <div className="dr-attached">
                 {attached.map(url => (
@@ -423,7 +425,7 @@ export function Director() {
               </div>
             </div>
             <p className="dr-foot faint small">
-              {plan?.name ?? 'Director'}{left !== null ? <span className="num">, {left}% left for 5 hours</span> : null}
+              {plan?.name ?? 'Director'}{allowance && !allowance.atLimit ? <span className="num">, {allowance.left}% left {allowance.span}</span> : null}
             </p>
           </div>
         </>

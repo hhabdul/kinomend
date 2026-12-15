@@ -10,7 +10,7 @@ import { getSettings } from './store'
 export class PlanOnlyError extends Error {
   readonly status = 403
   constructor(what: string) {
-    super(`${what} is charged per run, and Take One is set to use your plans only. Pick something in your plan, or turn off “Use my plans only” in Settings.`)
+    super(`${what} is charged per run, and Kinomend is set to use your plans only. Pick something in your plan, or turn off “Use my plans only” in Settings.`)
   }
 }
 

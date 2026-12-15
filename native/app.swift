@@ -1,17 +1,38 @@
-// Take One.app: a native window onto the studio running on this Mac.
+// Kinomend.app: a native window onto the studio running on this Mac.
 // The studio itself is a local server (kept running by launchd); this window shows it, saves downloads,
 // opens outside links in the browser, and waits politely while the studio starts or restarts after an update.
 import Cocoa
 import WebKit
 
 let studioURL: URL = {
-  guard let text = Bundle.main.object(forInfoDictionaryKey: "TakeOneURL") as? String, let url = URL(string: text) else {
-    NSLog("Take One: no TakeOneURL in Info.plist; using http://127.0.0.1:3777")
+  guard let text = Bundle.main.object(forInfoDictionaryKey: "KinomendURL") as? String, let url = URL(string: text) else {
+    NSLog("Kinomend: no KinomendURL in Info.plist; using http://127.0.0.1:3777")
     return URL(string: "http://127.0.0.1:3777")!
   }
   return url
 }()
-let retryScheme = "takeone-retry"
+let retryScheme = "kinomend-retry"
+
+/// The logo, animated, shown while the studio starts: the needle slides in and the gold thread draws through its eye.
+/// A copy of assets/brand/kinomend-startup.svg (made by scripts/brand/pin.mjs), since the app is compiled from this file.
+let startupArt = #"""
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Starting"><defs>
+<radialGradient id="kink" cx=".3" cy=".22" r="1"><stop offset="0" stop-color="#2e2a26"/><stop offset=".6" stop-color="#171513"/><stop offset="1" stop-color="#0c0b0a"/></radialGradient>
+<linearGradient id="kgold" gradientUnits="userSpaceOnUse" x1="300" y1="70" x2="470" y2="440"><stop offset="0" stop-color="#ffe2a3"/><stop offset=".3" stop-color="#ffab42"/><stop offset=".68" stop-color="#ff6a00"/><stop offset="1" stop-color="#c04c00"/></linearGradient>
+<linearGradient id="ksteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a69e92"/><stop offset=".3" stop-color="#f4efe6"/><stop offset=".45" stop-color="#ffffff"/><stop offset=".62" stop-color="#e2dbcf"/><stop offset="1" stop-color="#8e867b"/></linearGradient>
+</defs><clipPath id="keye"><polygon points="336,79 336,131 381,105"/></clipPath>
+<rect width="512" height="512" rx="115" fill="url(#kink)"/>
+<g class="k-needle">
+<path d="M0 212 C4 140 18 20 20 -96 C22 -128 30 -140 30 -166 C30 -196 16 -214 0 -214 C-16 -214 -30 -196 -30 -166 C-30 -140 -22 -128 -20 -96 C-18 20 -4 140 0 212 Z" transform="translate(252 282) rotate(35) scale(1.45 1.2)" fill="#000" fill-opacity=".38"/>
+<path class="k-back" d="M332 108 C304 106 288 120 296 138 C302 150 318 148 316 136" pathLength="100" fill="none" stroke="url(#kgold)" stroke-width="13" stroke-linecap="round"/>
+<path class="k-thread" d="M380 103 C430 92 456 150 420 214 C388 270 392 344 444 374 C468 388 470 414 448 420 C432 424 424 410 434 402" pathLength="100" fill="none" stroke="url(#kgold)" stroke-width="13" stroke-linecap="round"/>
+<path class="k-thread" d="M380 103 C430 92 456 150 420 214 C388 270 392 344 444 374 C468 388 470 414 448 420 C432 424 424 410 434 402" pathLength="100" fill="none" stroke="#fff4dc" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round" transform="translate(-2 -2)"/>
+<g transform="translate(240 268) rotate(35) scale(1.45 1.2)"><path d="M0 212 C4 140 18 20 20 -96 C22 -128 30 -140 30 -166 C30 -196 16 -214 0 -214 C-16 -214 -30 -196 -30 -166 C-30 -140 -22 -128 -20 -96 C-18 20 -4 140 0 212 Z" fill="url(#ksteel)" stroke="#0c0b0a" stroke-opacity=".55" stroke-width="2"/>
+<path d="M-2 120 C-8 20 -13 -90 -15 -150" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2.5" stroke-linecap="round"/></g>
+<polygon points="336,79 336,131 381,105" fill="#100f0e" stroke="#100f0e" stroke-width="6" stroke-linejoin="round"/>
+<path class="k-through" d="M318 128 L392 106" clip-path="url(#keye)" stroke="url(#kgold)" stroke-width="13"/>
+</g></svg>
+"""#
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
   var window: NSWindow!
@@ -36,12 +57,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1320, height: 860),
                       styleMask: [.titled, .closable, .miniaturizable, .resizable],
                       backing: .buffered, defer: false)
-    window.title = "Take One"
+    window.title = "Kinomend"
     window.minSize = NSSize(width: 720, height: 520)
     window.contentView = web
     window.tabbingMode = .disallowed
-    if !window.setFrameUsingName("TakeOneMain") { window.center() }
-    window.setFrameAutosaveName("TakeOneMain")
+    if !window.setFrameUsingName("KinomendMain") { window.center() }
+    window.setFrameAutosaveName("KinomendMain")
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
     openStudio()
@@ -61,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
   /// Every wait starts fresh: up to 90 seconds, with one request to launchd to start the studio.
   func waitForStudio() {
-    showPage(title: "Starting Take One", body: "This takes a few seconds.", spinner: true)
+    showPage(title: "Starting Kinomend", body: "This takes a few seconds.", spinner: true)
     waitTimer?.invalidate()
     waitedSeconds = 0
     askedToStart = false
@@ -78,8 +99,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
           self.web.load(URLRequest(url: studioURL))
         } else if self.waitedSeconds >= 90 {
           timer.invalidate()
-          let log = ("~/Library/Logs/Take One/studio.log" as NSString).expandingTildeInPath
-          self.showPage(title: "Take One didn’t start",
+          // An install made before the rename keeps its older log folder; a Mac that has both shows the newest log.
+          let logs = ["~/Library/Logs/Kinomend/studio.log", "~/Library/Logs/Take One/studio.log"].map { ($0 as NSString).expandingTildeInPath }
+          let modified = { (p: String) in (try? FileManager.default.attributesOfItem(atPath: p)[.modificationDate] as? Date) ?? nil }
+          let log = logs.filter { modified($0) != nil }.max { modified($0)! < modified($1)! } ?? logs[0]
+          self.showPage(title: "Kinomend didn’t start",
                         body: "Its log is in \(log). Try again, or run the installer again to repair it.",
                         spinner: false, retry: true)
         }
@@ -103,25 +127,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   func startService() {
     if askedToStart { return }
     askedToStart = true
+    kickstart(serviceLabels)
+  }
+
+  /// The background service's name, then its name from before the rename (an updated install keeps that one).
+  let serviceLabels = ["com.kinomend.app", "com.takeone.app"]
+
+  func kickstart(_ labels: [String]) {
+    guard let label = labels.first else { serviceMissing(); return }
+    let rest = Array(labels.dropFirst())
     let task = Process()
     task.executableURL = URL(fileURLWithPath: "/bin/launchctl")
-    task.arguments = ["kickstart", "gui/\(getuid())/com.takeone.app"]
+    task.arguments = ["kickstart", "gui/\(getuid())/\(label)"]
     task.standardOutput = FileHandle.nullDevice
     task.standardError = FileHandle.nullDevice
     task.terminationHandler = { [weak self] done in
       guard done.terminationStatus != 0 else { return }
-      NSLog("Take One: launchctl kickstart exited %d", done.terminationStatus)
-      DispatchQueue.main.async { self?.serviceMissing() }
+      NSLog("Kinomend: launchctl kickstart %@ exited %d", label, done.terminationStatus)
+      // 113: no service by this name, so try the next one. Any other failure is the service's own; the wait shows it.
+      guard done.terminationStatus == 113 else { return }
+      DispatchQueue.main.async { self?.kickstart(rest) }
     }
     do { try task.run() } catch {
-      NSLog("Take One: couldn't run launchctl: %@", error.localizedDescription)
+      NSLog("Kinomend: couldn't run launchctl: %@", error.localizedDescription)
       serviceMissing()
     }
   }
 
   func serviceMissing() {
     waitTimer?.invalidate()
-    showPage(title: "Take One isn’t set up to run",
+    showPage(title: "Kinomend isn’t set up to run",
              body: "Its background service is missing. Run the installer again to repair it; your library is kept.",
              spinner: false, retry: true)
   }
@@ -136,13 +171,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     main { display: grid; justify-items: center; gap: 10px; max-width: 420px; padding: 24px; text-align: center; }
     h1 { margin: 6px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
     p { margin: 0; opacity: .6; line-height: 1.45; }
-    .spin { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, CanvasText 18%, transparent);
-            border-top-color: #ff6a00; animation: s .8s linear infinite; }
-    @keyframes s { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+    .mark { width: 112px; height: 112px; margin-bottom: 6px; }
+    .mark svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 24px rgba(0,0,0,.28)); }
+    .k-needle { animation: k-in 3.6s cubic-bezier(.2,.8,.2,1) infinite; }
+    .k-thread, .k-back { stroke-dasharray: 100; stroke-dashoffset: 100; animation: k-draw 3.6s cubic-bezier(.5,0,.2,1) infinite; }
+    .k-through { opacity: 0; animation: k-through 3.6s ease infinite; }
+    @keyframes k-in { 0% { transform: translate(-90px, 110px); opacity: 0; } 22% { transform: none; opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes k-through { 0%, 24% { opacity: 0; } 32%, 90% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes k-draw { 0%, 26% { stroke-dashoffset: 100; } 62%, 100% { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .k-needle, .k-thread, .k-back, .k-through { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; }
+    }
     a { margin-top: 10px; padding: 9px 18px; border-radius: 999px; background: CanvasText; color: Canvas; text-decoration: none; font-weight: 600; }
     </style></head><body><main>
-    \(spinner ? "<div class=\"spin\" role=\"progressbar\" aria-label=\"Starting\"></div>" : "")
+    \(spinner ? "<div class=\"mark\" role=\"progressbar\" aria-label=\"Starting\">\(startupArt)</div>" : "")
     <h1>\(esc(title))</h1><p>\(esc(body))</p>
     \(retry ? "<a href=\"\(retryScheme):now\">Try again</a>" : "")
     </main></body></html>
@@ -206,14 +248,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       waitForStudio()
       return
     }
-    NSLog("Take One: page didn't load: %@", e.localizedDescription)
+    NSLog("Kinomend: page didn't load: %@", e.localizedDescription)
     showPage(title: "This page didn’t load", body: e.localizedDescription, spinner: false, retry: true)
   }
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     crashes += 1
     if crashes <= 3 { webView.reload(); return }
-    showPage(title: "Take One’s window keeps closing", body: "Try again, or quit Take One and open it again.", spinner: false, retry: true)
+    showPage(title: "Kinomend’s window keeps closing", body: "Try again, or quit Kinomend and open it again.", spinner: false, retry: true)
   }
 
   /// Links that open a new window: the studio's own pages stay here, everything else goes to the browser.
@@ -233,7 +275,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     let name = (suggestedFilename as NSString).lastPathComponent
     let base = (name as NSString).deletingPathExtension
     let ext = (name as NSString).pathExtension
-    var target = folder.appendingPathComponent(name.isEmpty ? "Take One download" : name)
+    var target = folder.appendingPathComponent(name.isEmpty ? "Kinomend download" : name)
     var n = 2
     while FileManager.default.fileExists(atPath: target.path) {
       target = folder.appendingPathComponent(ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)")
@@ -322,14 +364,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       return i
     }
     let hideOthers = item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option])
-    submenu("Take One", [
-      item("About Take One", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+    submenu("Kinomend", [
+      item("About Kinomend", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
       .separator(),
-      item("Hide Take One", #selector(NSApplication.hide(_:)), "h"),
+      item("Hide Kinomend", #selector(NSApplication.hide(_:)), "h"),
       hideOthers,
       item("Show All", #selector(NSApplication.unhideAllApplications(_:))),
       .separator(),
-      item("Quit Take One", #selector(NSApplication.terminate(_:)), "q"),
+      item("Quit Kinomend", #selector(NSApplication.terminate(_:)), "q"),
     ])
     submenu("File", [
       item("Open in Browser", #selector(openInBrowser(_:)), "o", [.command, .shift]),

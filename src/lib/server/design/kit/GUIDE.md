@@ -1,4 +1,4 @@
-# Writing a design with the Take One motion kit
+# Writing a design with the Kinomend motion kit
 
 A design script makes one finished piece of motion design (an ad, a promo, an explainer card) in Blender. It runs
 with these names ready: `k` (the kit), `math`, `random`, `W` and `H` (the frame in pixels), `FPS`, `SECONDS` (the

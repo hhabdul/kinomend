@@ -10,7 +10,7 @@ import { DATA_DIR } from './store'
 
 /**
  * Background cut-out on Windows and Linux: a small open model (silueta, from the U²-Net family) run with ONNX Runtime.
- * Neither ships with Take One. Both are fetched into data/tools/cutout the first time someone cuts out a photo,
+ * Neither ships with Kinomend. Both are fetched into data/tools/cutout the first time someone cuts out a photo,
  * and only this computer's own runtime files are kept (about 90 to 130 MB with the model).
  */
 

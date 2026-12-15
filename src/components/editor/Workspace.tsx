@@ -27,8 +27,8 @@ import { Preview } from './Preview'
 import { RedoPanel, Takes, type Range } from './RedoPanel'
 import { Timeline, type TimelineHandle } from './Timeline'
 
-const SNAP_KEY = 'takeone.editor.snap'
-const SPLIT_KEY = 'takeone.editor.split'
+const SNAP_KEY = 'kinomend.editor.snap'
+const SPLIT_KEY = 'kinomend.editor.split'
 /** The least room the preview and the timeline each keep when the split between them is dragged. */
 const MIN_TOP = 220
 const MIN_BOTTOM = 200

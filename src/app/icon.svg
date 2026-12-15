@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#1d1d1f"/><circle cx="30" cy="34" r="15" fill="none" stroke="#fff" stroke-width="5"/><circle cx="30" cy="34" r="5.5" fill="#fff"/><circle cx="50" cy="14" r="5" fill="#ff6a00"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Kinomend"><defs>
+<radialGradient id="sink" cx=".3" cy=".22" r="1"><stop offset="0" stop-color="#2e2a26"/><stop offset=".6" stop-color="#171513"/><stop offset="1" stop-color="#0c0b0a"/></radialGradient>
+<linearGradient id="sgold" gradientUnits="userSpaceOnUse" x1="300" y1="70" x2="470" y2="440"><stop offset="0" stop-color="#ffe2a3"/><stop offset=".3" stop-color="#ffab42"/><stop offset=".68" stop-color="#ff6a00"/><stop offset="1" stop-color="#c04c00"/></linearGradient>
+<linearGradient id="ssteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a69e92"/><stop offset=".3" stop-color="#f4efe6"/><stop offset=".45" stop-color="#ffffff"/><stop offset=".62" stop-color="#e2dbcf"/><stop offset="1" stop-color="#8e867b"/></linearGradient>
+</defs><clipPath id="seye"><polygon points="333,72 333,138 383,105"/></clipPath>
+<rect width="512" height="512" rx="115" fill="url(#sink)"/>
+<path d="M386 102 C448 96 462 176 426 236 C394 290 404 362 452 396" fill="none" stroke="url(#sgold)" stroke-width="30" stroke-linecap="round"/>
+<g transform="translate(236 272) rotate(35) scale(1.95 1.2)"><path d="M0 212 C4 140 18 20 20 -96 C22 -128 30 -140 30 -166 C30 -196 16 -214 0 -214 C-16 -214 -30 -196 -30 -166 C-30 -140 -22 -128 -20 -96 C-18 20 -4 140 0 212 Z" fill="url(#ssteel)"/></g>
+<polygon points="333,72 333,138 383,105" fill="#100f0e" stroke="#100f0e" stroke-width="10" stroke-linejoin="round"/>
+<path d="M318 128 L392 106" clip-path="url(#seye)" stroke="url(#sgold)" stroke-width="22"/></svg>

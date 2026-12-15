@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events'
 import { existsSync, promises as fs } from 'node:fs'
 import path from 'node:path'
 import type { AssistantId, ChatEntry, ChatSummary, ChatThread, Job, UiCommand } from '../../types'
+import { APP_SLUG, LEGACY } from '../../brand'
 import { blenderGuidance } from '../../blender-guide'
 import { runTurn } from '../assistants/agent'
 import { defOf, noteTurn } from '../assistants/tools'
@@ -13,7 +14,7 @@ import { brief } from './brain'
 import { codex, CODEX_PATH, CodexError, type Notification } from './rpc'
 
 /**
- * The Director: a Codex chat (on the ChatGPT plan) that can do everything in Take One. It gets the
+ * The Director: a Codex chat (on the ChatGPT plan) that can do everything in Kinomend. It gets the
  * studio's own MCP tools (every model and price, generate, look, edit, the Editor, the library, the
  * studio window), Codex's image tool, and a sandboxed folder to work in. Codex keeps each
  * conversation (so it carries on after a restart); the studio keeps a readable copy for the panel.
@@ -59,10 +60,10 @@ const SHOWS_RESULT = new Set(['generate', 'get_job', 'edit_media', 'animate_imag
 /** What the Director is told before every conversation. */
 async function instructions(learned: string, assistant: AssistantId = 'chatgpt') {
   return [
-    'You are the Director inside Take One, the user’s own AI production studio running on their Mac. You can do everything the user can do in the app with the take-one tools: browse every model with live prices, generate images, video, audio and edits on any provider, look at results, edit, animate and upscale, organise the library, cut and export videos in the Editor, and drive the studio window the user is looking at (studio_window).',
+    'You are the Director inside Kinomend, the user’s own AI production studio running on their Mac. You can do everything the user can do in the app with the kinomend tools: browse every model with live prices, generate images, video, audio and edits on any provider, look at results, edit, animate and upscale, organise the library, cut and export videos in the Editor, and drive the studio window the user is looking at (studio_window).',
     assistant === 'chatgpt'
       ? 'You also have your own image tool (GPT Image), included in their ChatGPT plan; whatever it makes is saved to their library automatically.'
-      : 'Make every image, video and sound through the take-one tools (they save to the library). You can’t run shell commands or edit files here; the take-one tools are your whole toolbox.',
+      : 'Make every image, video and sound through the kinomend tools (they save to the library). You can’t run shell commands or edit files here; the kinomend tools are your whole toolbox.',
     '',
     'How you work:',
     '- Act, don’t ask. When the request is clear, do it end to end in one go: choose the model, write an excellent prompt, run it, look at the result (view_creation), fix clear misses, and present the finished thing. Ask only when a choice is really theirs, or before spending more than $1.',
@@ -80,16 +81,20 @@ async function instructions(learned: string, assistant: AssistantId = 'chatgpt')
   ].join('\n')
 }
 
-function threadConfig() {
+/**
+ * The studio's MCP server for the Director's threads. It is set under the current name and under the older one, so a
+ * connection the person added to Codex before the rename is replaced by this guarded copy rather than started beside
+ * it without the guard (the file guard and the cost cap depend on this env).
+ */
+export function threadConfig() {
   const tsx = path.join(ROOT, 'node_modules', '.bin', 'tsx')
-  return {
-    'mcp_servers.take-one': {
-      command: tsx, args: [path.join(ROOT, 'mcp', 'server.mts')],
-      // The cost cap is enforced in code too, so a paid run never relies on the instructions alone.
-      env: { TAKEONE_SOURCE: 'codex', TAKEONE_MAX_COST_USD: '1', PATH: CODEX_PATH, STUDIO_URL: process.env.STUDIO_URL ?? 'http://127.0.0.1:3777' },
-      startup_timeout_sec: 60, tool_timeout_sec: 1200, default_tools_approval_mode: 'approve',
-    },
+  const server = {
+    command: tsx, args: [path.join(ROOT, 'mcp', 'server.mts')],
+    // The cost cap is enforced in code too, so a paid run never relies on the instructions alone.
+    env: { KINOMEND_SOURCE: 'codex', KINOMEND_MAX_COST_USD: '1', PATH: CODEX_PATH, STUDIO_URL: process.env.STUDIO_URL ?? 'http://127.0.0.1:3777' },
+    startup_timeout_sec: 60, tool_timeout_sec: 1200, default_tools_approval_mode: 'approve',
   }
+  return { [`mcp_servers.${APP_SLUG}`]: server, [`mcp_servers.${LEGACY.slug}`]: server }
 }
 
 // ---------- Storage ----------
@@ -174,7 +179,7 @@ function wire() {
   live.unwire?.()
   live.unwire = codex.on((n: Notification) => {
     const p = n.params as { threadId?: string; item?: Item; itemId?: string; delta?: string; turn?: { id: string; status: string; error?: { message?: string } | null } }
-    if (n.method === 'takeone/bridgeExited') {
+    if (n.method === 'kinomend/bridgeExited') {
       live.loaded.clear()
       for (const c of live.chats.values()) if (c.running) { c.running = false; emit({ type: 'running', chatId: c.id, running: false }); upsert(c, { kind: 'error', id: newId('e'), text: 'Codex stopped in the middle of this. Send again to carry on.', at: Date.now() }) }
       return

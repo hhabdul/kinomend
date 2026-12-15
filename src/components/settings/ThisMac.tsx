@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '@/lib/client/api'
+import { copyText } from '@/lib/client/clipboard'
 import type { AssistantStatus, MacSetup, ToolStatus } from '@/lib/types'
 import { useApp } from '../AppState'
 import { Icon, type IconName } from '../Icon'
@@ -10,7 +11,7 @@ import { useComputer } from '../Computer'
 const BLENDER_DOWNLOAD = 'https://www.blender.org/download/'
 
 /**
- * What this computer has for Take One, as a short checklist: Take One's own version and updates, an AI plan, Blender
+ * What this computer has for Kinomend, as a short checklist: Kinomend's own version and updates, an AI plan, Blender
  * (optional, recommended) and ffmpeg, each kept on its newest release, and the one command that lets Claude Code or
  * Codex use the studio.
  */
@@ -19,7 +20,7 @@ export function ThisMac({ assistants }: { assistants: AssistantStatus[] | null }
   const { codex, setConnectOpen, setBlenderOpen, blenderOpen, openSettings, toast } = useApp()
   const [mac, setMac] = useState<MacSetup | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [copied, setCopied] = useState<string | null>(null)
+  const [copied, setCopied] = useState<{ id: string; how: 'copied' | 'selected' } | null>(null)
   const [attempt, setAttempt] = useState(0)
   const updating = mac?.tools.some(t => t.updating) ?? false
 
@@ -33,9 +34,23 @@ export function ThisMac({ assistants }: { assistants: AssistantStatus[] | null }
     return () => { alive = false; clearInterval(timer) }
   }, [blenderOpen, attempt, updating])
 
-  const copy = async (id: string, text: string) => {
-    try { await navigator.clipboard.writeText(text); setCopied(id); setTimeout(() => setCopied(c => c === id ? null : c), 1800) } catch { setError('Couldn’t copy. Select the command and copy it.') }
+  // Home's "Connect another" links to the AI part; it sits below the tools, which only take their height once read.
+  const loaded = mac !== null
+  useEffect(() => {
+    if (!loaded || window.location.hash !== '#from-your-ai') return
+    document.getElementById('from-your-ai')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [loaded])
+
+  const copyKey = os === 'mac' ? '⌘C' : 'Ctrl+C'
+  // Where copying is blocked, the command shown beside the button is selected instead, for one ⌘C.
+  const copy = async (id: string, text: string, shown?: Element | null) => {
+    const how = await copyText(text, shown)
+    if (how === 'failed') { setError(`Couldn’t copy. The command is: ${text}`); return }
+    const mine = { id, how }
+    setCopied(mine)
+    setTimeout(() => setCopied(c => c === mine ? null : c), how === 'copied' ? 1800 : 4000)
   }
+  const copyLabel = (id: string, idle: string) => copied?.id !== id ? idle : copied.how === 'copied' ? 'Copied' : `Press ${copyKey}`
   const update = async (t: ToolStatus) => {
     setError(null)
     try { setMac(await api.setup.updateTool(t.id)) } catch (e) { setError((e as Error).message) }
@@ -53,7 +68,7 @@ export function ThisMac({ assistants }: { assistants: AssistantStatus[] | null }
     <>
       <div className="panel-intro">
         <h2>{Here}</h2>
-        <p>What Take One uses on {here}, set up and kept current for you. Nothing leaves {here} except the requests you make.</p>
+        <p>What Kinomend uses on {here}, set up and kept current for you. Nothing leaves {here} except the requests you make.</p>
       </div>
 
       <ul className="plan-list mac-list">
@@ -84,7 +99,7 @@ export function ThisMac({ assistants }: { assistants: AssistantStatus[] | null }
         <ToolRow t={ffmpeg} name="ffmpeg" icon="film"
           what="Cuts, joins and finishes every video."
           missing={`Needed for videos. Run ${mac?.ffmpegInstall ?? 'the install command'} in ${os === 'windows' ? 'a terminal' : 'Terminal'}, then come back.`}
-          missingAction={<button className="secondary" disabled={!mac} onClick={() => { if (mac) void copy('ffmpeg', mac.ffmpegInstall) }}>{copied === 'ffmpeg' ? 'Copied' : 'Copy command'}</button>}
+          missingAction={<button className="secondary" disabled={!mac} onClick={() => { if (mac) void copy('ffmpeg', mac.ffmpegInstall) }}>{copyLabel('ffmpeg', 'Copy command')}</button>}
           onUpdate={update} />
       </ul>
 
@@ -93,20 +108,22 @@ export function ThisMac({ assistants }: { assistants: AssistantStatus[] | null }
         <button className="switch" role="switch" aria-checked={mac?.autoUpdate ?? true} aria-label="Keep tools up to date" disabled={!mac} onClick={() => { if (mac) void setAuto(!mac.autoUpdate) }} />
       </div>
 
-      <div className="setting-block mac-ai">
-        <h3>Use Take One from your AI<span className="badge-soft">Recommended</span></h3>
-        <p className="help">The best way to use Take One: your AI runs the studio while you watch. Run its command once in a terminal, then ask it, for example, “Use Take One to make a 10-second video of my product.”</p>
+      <div className="setting-block mac-ai" id="from-your-ai">
+        <h3>Use Kinomend from your AI<span className="badge-soft">Recommended</span></h3>
+        <p className="help">The best way to use Kinomend: your AI runs the studio while you watch. Run its command once in a terminal, then ask it, for example, “Use Kinomend to make a 10-second video of my product.”</p>
         {mac ? (
           <div className="mac-commands">
             {([['claude', 'Claude Code', mac.mcp.claude], ['codex', 'Codex', mac.mcp.codex]] as const).map(([id, name, cmd]) => (
               <div key={id} className="mac-command">
                 <span className="label">{name}{mac.ai[id] === 'connected' && <span className="state-ok"><Icon name="check" />Connected</span>}{mac.ai[id] === 'not-installed' && <span className="faint small">Not on {here}</span>}</span>
                 <code className="mono">{cmd}</code>
-                <button className="secondary" onClick={() => copy(id, cmd)} aria-label={`Copy the ${name} command`}>{copied === id ? 'Copied' : 'Copy'}</button>
+                <button className="secondary" onClick={e => copy(id, cmd, e.currentTarget.parentElement?.querySelector('code'))} aria-label={`Copy the ${name} command`}>{copyLabel(id, 'Copy')}</button>
               </div>
             ))}
           </div>
         ) : <p className="help"><span className="spinner inline" />Loading</p>}
+        {/* The buttons keep their names; what a press did is said here. */}
+        <p className="visually-hidden" aria-live="polite">{copied ? copied.how === 'copied' ? 'Copied.' : `Command selected. Press ${copyKey} to copy it.` : ''}</p>
       </div>
 
       {error && <p className="inline-error" role="alert">{error} <button className="link" onClick={() => setAttempt(a => a + 1)}>Try again</button></p>}

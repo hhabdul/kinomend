@@ -3,7 +3,7 @@ import { macSetup } from '@/lib/server/setup/status'
 import { studioMaking, updateTool } from '@/lib/server/setup/tools'
 import { saveSettings } from '@/lib/server/store'
 
-/** What this computer has for Take One: the version, its tools and their updates, and how to connect an AI. ?fresh=1 checks again now. */
+/** What this computer has for Kinomend: the version, its tools and their updates, and how to connect an AI. ?fresh=1 checks again now. */
 export async function GET(request: Request) {
   try { return Response.json(await macSetup(new URL(request.url).searchParams.has('fresh'))) } catch (e) { return fail(e) }
 }

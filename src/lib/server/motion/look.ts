@@ -74,7 +74,7 @@ const TASK = [
 
 /** The look from the description. Throws when Codex can't answer (the caller says so and uses DEFAULT_LOOK). */
 export async function lookFromWords(character: string, signal?: AbortSignal): Promise<CelLook> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'takeone-look-'))
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kinomend-look-'))
   try {
     const r = await runTurn({
       cwd: dir, sandbox: 'read-only', model: await defaultModel(), effort: 'low', developerInstructions: TASK,

@@ -1,9 +1,10 @@
 'use client'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/client/api'
 import { EDITOR_ENDPOINT } from '@/lib/editor/model'
 import { cleanSettings, FINISH_ENDPOINT } from '@/lib/finish'
+import { PROVIDER_LABEL } from '@/lib/featured'
 import { formatUsd } from '@/lib/pricing'
 import { useApp } from '../AppState'
 import { Dialog } from '../Chrome'
@@ -22,6 +23,7 @@ export function Viewer() {
   const [ledFit, setLedFit] = useState<'fill' | 'fit'>('fill')
   const [ledBusy, setLedBusy] = useState<string | null>(null)
   const act = useJobActions()
+  const promptText = useRef<HTMLParagraphElement>(null)
   const job = viewer ? jobs.find(j => j.id === viewer.job.id) ?? viewer.job : null
   const count = job?.outputs.length ?? 0
   const index = Math.min(viewer?.index ?? 0, Math.max(0, count - 1))
@@ -86,7 +88,7 @@ export function Viewer() {
             <h2>{job.modelTitle}</h2>
             <button className="icon-button" onClick={() => setViewer(null)} aria-label="Close"><Icon name="close" /></button>
           </div>
-          {job.prompt && <p className="prompt">{job.prompt}</p>}
+          {job.prompt && <p className="prompt" ref={promptText}>{job.prompt}</p>}
           <div className="action-grid">
             {o && <a className="button primary" href={`${o.url}?download=${encodeURIComponent(downloadName(job, o))}`}><Icon name="download" />Download</a>}
             {o && (o.kind === 'image' || o.kind === 'video') && <button onClick={() => addToEditor(`job:${job.id}#${index + 1}`)}><Icon name="film" />Add to editor</button>}
@@ -98,7 +100,7 @@ export function Viewer() {
             {o?.kind === 'video' && <button onClick={() => act.lipsync(o)}><Icon name="audio" />Lip sync</button>}
             {o?.kind === 'image' && <button onClick={() => act.saveCharacter(o)}><Icon name="user" />Save character</button>}
             {!local && <button onClick={() => act.reuse(job)}><Icon name="reuse" />Reuse settings</button>}
-            {job.prompt && <button onClick={() => act.copyPrompt(job)}><Icon name="copy" />Copy prompt</button>}
+            {job.prompt && <button onClick={() => act.copyPrompt(job, promptText.current)}><Icon name="copy" />Copy prompt</button>}
             <button onClick={() => act.favorite(job)}><Icon name="heart" />{job.favorite ? 'Unfavourite' : 'Favourite'}</button>
             <button className="danger" onClick={() => act.trash(job)}><Icon name="trash" />Move to trash</button>
           </div>
@@ -123,7 +125,7 @@ export function Viewer() {
               ? <><dt>Made from</dt><dd><button className="link" onClick={() => { setViewer(null); router.push(`/editor?p=${String(job.input.project)}`) }}>Editor project</button></dd><dt>Cost</dt><dd>Free, made on {here}</dd></>
               : isFinished
               ? <><dt>Made from</dt><dd>{original ? <button className="link" onClick={() => setViewer({ job: original, index: Number(job.input.sourceIndex) || 0 })}>{original.modelTitle}</button> : 'A video since deleted'}</dd><dt>Cost</dt><dd>Free, made on {here}</dd></>
-              : <><dt>Model</dt><dd className="mono">{job.endpoint}</dd><dt>{job.provider === 'codex' ? 'Cost' : 'Estimated cost'}</dt><dd>{job.provider === 'codex' ? 'Included in your ChatGPT plan' : job.estCost != null ? formatUsd(job.estCost) : 'Unknown'}</dd></>}
+              : <>{job.provider !== 'codex' && <><dt>Ran on</dt><dd>{PROVIDER_LABEL[job.provider ?? 'fal']}</dd></>}<dt>{job.provider === 'codex' ? 'Cost' : 'Estimated cost'}</dt><dd>{job.provider === 'codex' ? 'Included in your ChatGPT plan' : job.estCost != null ? formatUsd(job.estCost) : 'Unknown'}</dd></>}
             <dt>Made</dt><dd>{timeAgo(job.createdAt)}</dd>
             {job.finishedAt && <><dt>Took</dt><dd>{Math.round((job.finishedAt - job.createdAt) / 1000)}s</dd></>}
             {o?.width && o?.height && <><dt>Size</dt><dd>{o.width} × {o.height}</dd></>}
@@ -132,11 +134,29 @@ export function Viewer() {
           {!local && Object.keys(settings).length > 0 && (
             <details>
               <summary className="small muted" style={{ cursor: 'pointer' }}>All settings</summary>
-              <pre>{JSON.stringify(settings, null, 2)}</pre>
+              <dl className="facts-list settings-list">
+                {Object.entries(settings).map(([k, v]) => <SettingRow key={k} name={k} value={v} />)}
+              </dl>
             </details>
           )}
         </aside>
       </div>
     </Dialog>
   )
+}
+
+/** One setting a creation was made with, in words: "Aspect ratio 16:9", "Keep rest Yes", "Image urls 2 files". */
+const SETTING_NAMES: Record<string, string> = {
+  image_url: 'Picture', image_urls: 'Pictures', video_url: 'Video', audio_url: 'Audio', num_images: 'How many',
+  keep_rest: 'Keep the rest', negative_prompt: 'Leave out', enable_safety_checker: 'Safety check',
+}
+function SettingRow({ name, value }: { name: string; value: unknown }) {
+  const label = SETTING_NAMES[name] ?? name.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/^\w/, c => c.toUpperCase())
+  const files = (x: unknown) => typeof x === 'string' && /^(https?:|data:|job:|\/)/.test(x)
+  const text = typeof value === 'boolean' ? (value ? 'Yes' : 'No')
+    : Array.isArray(value) ? (!value.length ? 'None' : value.every(files) ? `${value.length} ${value.length === 1 ? 'file' : 'files'}` : value.map(v => typeof v === 'object' ? JSON.stringify(v) : String(v)).join(', '))
+      : files(value) ? '1 file'
+        : value !== null && typeof value === 'object' ? JSON.stringify(value)
+          : String(value)
+  return <><dt>{label}</dt><dd>{text}</dd></>
 }

@@ -9,7 +9,7 @@ import { Icon } from '../Icon'
 import { PlanUsage, planName } from './PlanUsage'
 import { useComputer } from '../Computer'
 
-const SEEN = 'takeone.chatgpt.offered'
+const SEEN = 'kinomend.chatgpt.offered'
 const LOGIN_TIMEOUT = 10 * 60_000
 
 type Step = 'checking' | 'setup' | 'signin' | 'ready'
@@ -145,7 +145,7 @@ export function ConnectChatGPT() {
 
         {step === 'setup' && (
           <>
-            <p>Take One uses Codex, OpenAI’s app for your ChatGPT plan. It installs once, by itself.</p>
+            <p>Kinomend uses Codex, OpenAI’s app for your ChatGPT plan. It installs once, by itself.</p>
             <button className="primary wide" onClick={setup} disabled={!!busy}>{busy === 'setup' ? <><span className="spinner" />Installing, about a minute</> : 'Set up Codex'}</button>
           </>
         )}
@@ -209,7 +209,7 @@ export function ConnectChatGPT() {
       </div>
 
       <p className="connect-foot faint small">
-        Your sign-in stays with Codex on {here}; Take One never sees your password.
+        Your sign-in stays with Codex on {here}; Kinomend never sees your password.
         {step === 'ready' && <> <button className="link" onClick={signOut} disabled={!!busy}>{busy === 'signout' ? 'Signing out' : 'Sign out'}</button></>}
       </p>
     </Dialog>

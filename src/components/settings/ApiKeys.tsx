@@ -136,13 +136,14 @@ function OrBalanceLine() {
   if (b === undefined) return <p className="help"><span className="spinner inline" />Checking balance</p>
   if (!b) return null
   const parts = [
-    b.keyRemaining != null && `${formatUsd(b.keyRemaining)} left on this key’s limit`,
+    // The key's own limit only when it isn't the number already said ("$47.69 left to spend").
+    b.keyRemaining != null && (b.left == null || formatUsd(b.keyRemaining) !== formatUsd(b.left)) && `${formatUsd(b.keyRemaining)} left on this key’s limit`,
     b.usageToday != null && `${formatUsd(b.usageToday)} spent today (UTC)`,
   ].filter(Boolean)
   return (
     <p className="help num balance-line">
       {b.left != null && <strong>{formatUsd(b.left)} left to spend. </strong>}
-      {parts.join(', ')}{b.accountNote ? ` ${b.accountNote}` : ''}
+      {parts.join(', ')}{parts.length ? '.' : ''}{b.accountNote ? ` ${b.accountNote}` : ''}
     </p>
   )
 }

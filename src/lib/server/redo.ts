@@ -9,6 +9,7 @@ import type { Job } from '../types'
 import { getModel } from './catalog'
 import { estimateFor } from './estimate'
 import { startGeneration } from './generate'
+import { brandEnv } from '../brand'
 import { hfKey } from './higgsfield'
 import { refreshJob } from './jobs'
 import { announce, editDir, locked, readFile, resolveSource, takeOp, view, writeFile, type ProjectView } from './projects'
@@ -141,7 +142,7 @@ function plan(engine: Engine, clip: Clip, src: Source, a: number, b: number, fix
 
 async function engineReady(): Promise<string | null> {
   const s = await getSettings()
-  if (s.planOnly) return 'Redoing seconds is charged per run, and Take One is set to use your plans only.'
+  if (s.planOnly) return 'Redoing seconds is charged per run, and Kinomend is set to use your plans only.'
   if (s.higgsfieldOff) return 'Higgsfield is turned off in Settings.'
   if (!(await hfKey()).key) return 'Add your Higgsfield key in Settings to redo seconds.'
   return null
@@ -320,7 +321,7 @@ async function findTake(projectId: string, takeId: string) {
   throw fail('That take isn’t in this project.', 404)
 }
 
-/** Changes one take, saves and tells open editors. */
+/** Changes a single take, saves and tells open editors. */
 function setTake(projectId: string, takeId: string, fn: (t: Take, s: Stack, f: ProjectFile) => void | Promise<void>): Promise<ProjectView> {
   return locked(projectId, async () => {
     const f = await readFile(projectId)
@@ -471,7 +472,7 @@ export async function check(projectId: string, takeId: string): Promise<void> {
   const key = `check:${projectId}:${takeId}`
   if (watching.has(key)) return
   watching.add(key)
-  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'takeone-check-'))
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kinomend-check-'))
   try {
     const { stack, take } = await findTake(projectId, takeId)
     if (!take.url) return
@@ -524,7 +525,7 @@ export async function check(projectId: string, takeId: string): Promise<void> {
 function askClaude(prompt: string, images: string[], cwd: string): Promise<Record<string, unknown>> {
   // The user's own CLI login pays (their plan), never a key or session inherited from where this server started.
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('ANTHROPIC_') && !k.startsWith('CLAUDE_') && k !== 'CLAUDECODE')) as NodeJS.ProcessEnv
-  const cli = process.env.TAKEONE_CLAUDE_CLI || path.join(os.homedir(), '.local/bin/claude')
+  const cli = brandEnv('CLAUDE_CLI') || path.join(os.homedir(), '.local/bin/claude')
   const args = ['-p', '--output-format', 'json', '--restricted', '--tools', 'Read', '--allowedTools', ...images.map(i => `Read(/${i})`),
     '--permission-mode', 'dontAsk', '--strict-mcp-config', '--', `${prompt}\n\nLook at these pictures with the Read tool before answering:\n${images.join('\n')}`]
   return new Promise((resolve, reject) => {

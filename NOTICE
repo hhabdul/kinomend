@@ -1,11 +1,11 @@
-Take One
-Copyright (C) 2026 The Take One authors
+Kinomend
+Copyright (C) 2026 The Kinomend authors
 
-Take One is free software: you can redistribute it and/or modify it under the terms of the
+Kinomend is free software: you can redistribute it and/or modify it under the terms of the
 GNU Affero General Public License, version 3 only, as published by the Free Software Foundation.
 See LICENSE for the full text.
 
-Take One includes or uses the following third-party work, each under its own licence:
+Kinomend includes or uses the following third-party work, each under its own licence:
 
 - Sound effects in assets/sfx are from Kenney's "Impact Sounds" pack (https://kenney.nl/assets),
   released under Creative Commons Zero (CC0).
@@ -19,11 +19,11 @@ Take One includes or uses the following third-party work, each under its own lic
   downloaded on first use, not included here.
 - The optional desktop app for Windows and Linux runs on Electron (MIT), installed only when you ask for it.
 - The Blender Skills pack in src/lib/server/blender-skills (https://github.com/arjun988/blender-skills, MIT, by arjun988)
-  is bundled unchanged, with its licence beside it. Take One's 3D scene writer and its MCP server read it as guidance.
+  is bundled unchanged, with its licence beside it. Kinomend's 3D scene writer and its MCP server read it as guidance.
 - Next.js and React (MIT), three.js (MIT), Zod (MIT), the Model Context Protocol SDK (MIT)
   and the other packages listed in package.json, under the licences in their own folders
   once installed (node_modules/<package>/LICENSE).
 
-Take One talks to services and tools you choose to connect (for example ChatGPT through Codex,
+Kinomend talks to services and tools you choose to connect (for example ChatGPT through Codex,
 Claude Code, Gemini, fal, OpenRouter, Blender and ffmpeg). It does not include them; each is
 used under its own terms, with your own account.

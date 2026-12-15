@@ -1,4 +1,4 @@
-# Opens Take One in its own window on Windows. The Start-menu and desktop shortcuts run this.
+# Opens Kinomend in its own window on Windows. The Start-menu and desktop shortcuts run this.
 #
 # With the optional desktop app installed (window "electron" in config.json), that opens. Otherwise Edge, Chrome or
 # Brave opens the studio as an app: its own window with no tabs or address bar, and its own profile, so it keeps its
@@ -14,8 +14,13 @@ function Up {
 }
 # The studio starts at sign-in; if it isn't up yet (or was stopped), start it and give it a moment.
 if (-not (Up)) {
-  schtasks.exe /Run /TN 'Take One' 2>$null | Out-Null
-  if ($LASTEXITCODE -ne 0) {
+  # The task's name, then its name from before the rename (an updated install keeps that one). With 'Stop' set above,
+  # Windows PowerShell 5.1 would end the script at schtasks' "not found" message, so errors only count here.
+  function TryTask([string]$name) {
+    $was = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try { schtasks.exe /Run /TN $name 2>$null | Out-Null; $LASTEXITCODE -eq 0 } finally { $ErrorActionPreference = $was }
+  }
+  if (-not ((TryTask 'Kinomend') -or (TryTask 'Take One'))) {
     Start-Process -WindowStyle Hidden powershell.exe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $HomeDir 'run.ps1')`""
   }
   for ($i = 0; $i -lt 60 -and -not (Up); $i++) { Start-Sleep -Seconds 1 }
@@ -24,7 +29,7 @@ if (-not (Up)) {
 $electron = Join-Path $HomeDir 'electron\node_modules\electron\dist\electron.exe'
 $main = Join-Path $HomeDir 'app\electron\main.mjs'
 if ($Config.window -eq 'electron' -and (Test-Path $electron) -and (Test-Path $main)) {
-  Start-Process -FilePath $electron -ArgumentList "`"$main`"", "--take-one-url=$Url"
+  Start-Process -FilePath $electron -ArgumentList "`"$main`"", "--kinomend-url=$Url"
   exit 0
 }
 

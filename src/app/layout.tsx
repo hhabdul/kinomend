@@ -26,7 +26,7 @@ import '@/styles/long.css'
 import '@/styles/action.css'
 
 export const metadata: Metadata = {
-  title: { default: 'Take One', template: '%s | Take One' },
+  title: { default: 'Kinomend', template: '%s | Kinomend' },
   description: 'Your own production studio for AI images, video and audio. Every top model, at cost.',
 }
 

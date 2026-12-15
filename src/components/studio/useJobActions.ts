@@ -2,12 +2,15 @@
 import { useRouter } from 'next/navigation'
 import { useCallback } from 'react'
 import { api } from '@/lib/client/api'
+import { copyText } from '@/lib/client/clipboard'
 import type { Job, Output } from '@/lib/types'
 import { useApp, type Handoff } from '../AppState'
+import { useComputer } from '../Computer'
 
 /** Everything you can do with a finished creation, in one place so names stay consistent. */
 export function useJobActions() {
   const { upsertJob, dropJob, toast, setHandoff, reloadCast, setViewer } = useApp()
+  const { os } = useComputer()
   const router = useRouter()
 
   const favorite = useCallback(async (job: Job) => {
@@ -64,14 +67,18 @@ export function useJobActions() {
     }
   }, [reloadCast, toast])
 
-  const copyPrompt = useCallback(async (job: Job) => {
-    try { await navigator.clipboard.writeText(job.prompt); toast({ text: 'Prompt copied.' }) } catch { toast({ text: 'Couldn’t reach the clipboard.', tone: 'error' }) }
-  }, [toast])
+  /** `shown` is where the prompt is on screen: selected for one ⌘C when the browser keeps the clipboard closed. */
+  const copyPrompt = useCallback(async (job: Job, shown?: Element | null) => {
+    const how = await copyText(job.prompt, shown)
+    toast(how === 'copied' ? { text: 'Prompt copied.' }
+      : how === 'selected' ? { text: `Prompt selected. Press ${os === 'mac' ? '⌘C' : 'Ctrl+C'} to copy it.` }
+        : { text: 'Couldn’t reach the clipboard. Open the creation and select its prompt to copy it.', tone: 'error' })
+  }, [toast, os])
 
   return { favorite, trash, cancel, reuse, finalize, animate, edit, upscale, lipsync, talk, saveCharacter, copyPrompt }
 }
 
 export function downloadName(job: Job, o: Output) {
-  const base = (job.prompt || job.modelTitle).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'take-one'
+  const base = (job.prompt || job.modelTitle).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'kinomend'
   return `${base}-${o.fileName}`
 }

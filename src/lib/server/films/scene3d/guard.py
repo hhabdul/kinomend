@@ -1,6 +1,6 @@
 """Checks a scene script Codex wrote before Blender runs it.
 
-A scene script builds and animates one shot with the Take One kit (`k`), `bpy`, `bmesh`, `math`, `random` and
+A scene script builds and animates one shot with the Kinomend kit (`k`), `bpy`, `bmesh`, `math`, `random` and
 `mathutils`. It never needs the file system, the network, other modules, Blender's preferences or saving, so anything
 that could reach those is refused here, before it runs. The runner then executes it with a short list of builtins and an
 import that only hands out those modules, and on a Mac Blender itself runs in a sandbox with no network that can write

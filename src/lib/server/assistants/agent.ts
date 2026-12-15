@@ -4,6 +4,7 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import readline from 'node:readline'
 import type { AssistantId } from '../../types'
+import { APP_SLUG, LEGACY } from '../../brand'
 import { startProgram } from '../platform'
 import { DATA_DIR } from '../store'
 import { binOf, defOf, toolEnv, TOOL_PATH } from './tools'
@@ -29,7 +30,7 @@ function mcpServer() {
   return {
     command: path.join(ROOT, 'node_modules', '.bin', 'tsx'), args: [path.join(ROOT, 'mcp', 'server.mts')],
     // The cost cap is enforced in code too, so a paid run never relies on the instructions alone.
-    env: { TAKEONE_SOURCE: 'codex', TAKEONE_MAX_COST_USD: '1', PATH: TOOL_PATH, STUDIO_URL: process.env.STUDIO_URL ?? 'http://127.0.0.1:3777' },
+    env: { KINOMEND_SOURCE: 'codex', KINOMEND_MAX_COST_USD: '1', PATH: TOOL_PATH, STUDIO_URL: process.env.STUDIO_URL ?? 'http://127.0.0.1:3777' },
   }
 }
 
@@ -39,12 +40,16 @@ export class TurnError extends Error { constructor(message: string, readonly sta
 const STUDIO_TOOLS = new Set(['studio_status', 'list_models', 'get_model', 'estimate_cost', 'generate', 'get_job', 'list_creations', 'view_creation', 'view_file', 'upload_media', 'edit_media', 'animate_image', 'upscale', 'enhance_prompt', 'organize_creation', 'collections', 'cancel_job', 'characters', 'set_daily_limit', 'editor_projects', 'editor_open', 'editor_create', 'editor_edit', 'editor_undo', 'editor_redo_quote', 'editor_redo', 'editor_takes', 'editor_take_action', 'editor_resize', 'editor_brand', 'editor_export', 'remember', 'preferences', 'forget', 'studio_window', 'music_edit', 'subtitles', 'long_video', 'action_shot_start', 'action_shot', 'action_shot_control', 'blender_skills'])
 // MCP calls come as 'other' (some agents leave the kind out); shell, file and web kinds never pass.
 const SAFE_KINDS = new Set(['other', 'read', 'search', 'think'])
-const TITLE_FORMATS = [/^mcp__take-one__([a-z_]+)$/, /^([a-z_]+) \(take-one mcp server\)$/, /^take-one(?:\/|:|\.|__|-)([a-z_]+)$/]
+// Only the server the studio starts itself (under its current name, with the file guard on) passes. A server under the
+// older name can only be one the person configured, without the guard, so its calls ask first.
+const TITLE_FORMATS = [new RegExp(`^mcp__${APP_SLUG}__([a-z_]+)$`), new RegExp(`^([a-z_]+) \\(${APP_SLUG} mcp server\\)$`), new RegExp(`^${APP_SLUG}(?:\\/|:|\\.|__|-)([a-z_]+)$`)]
+// Tool names are shown without the server name, the older one included.
+const NAMES = `(?:${APP_SLUG}|${LEGACY.slug})`
 
 /**
  * Decided on the tool's own identity, never on its arguments: the kind must be an MCP-style kind and
- * the whole title must be one of the exact forms agents give MCP calls ("generate (take-one MCP Server)",
- * "mcp__take-one__generate", "take-one/generate") naming one of the studio's tools. Any extra text fails.
+ * the whole title must be one of the exact forms agents give MCP calls ("generate (kinomend MCP Server)",
+ * "mcp__kinomend__generate", "kinomend/generate") naming one of the studio's tools. Any extra text fails.
  */
 export function isStudioTool(call: { kind?: string; title?: string } | undefined): boolean {
   if (!call || typeof call.title !== 'string' || call.title.length > 80) return false
@@ -64,7 +69,7 @@ export async function runTurn(id: AssistantId, o: TurnOptions): Promise<{ sessio
 }
 
 const short = (s: string) => s.replace(/^MCP error -?\d+:\s*/, '').split('\n')[0].slice(0, 240)
-const toolName = (raw: string) => raw.replace(/^mcp__take-one__/, '').replace(/^take-one[_:/.]+/, '')
+const toolName = (raw: string) => raw.replace(new RegExp(`^mcp__${NAMES}__`), '').replace(new RegExp(`^${NAMES}[_:/.]+`), '')
 
 /** Kills the process when the turn is stopped, and always when it ends. */
 function guard(child: ChildProcessWithoutNullStreams, signal: AbortSignal, onAbort?: () => void) {
@@ -83,8 +88,8 @@ type ClaudeEvent = {
 async function claudeTurn(bin: string, o: TurnOptions): Promise<{ sessionId: string | null }> {
   const args = [
     '-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
-    '--mcp-config', JSON.stringify({ mcpServers: { 'take-one': mcpServer() } }), '--strict-mcp-config',
-    '--allowedTools', 'mcp__take-one__*', '--permission-prompts', 'none',
+    '--mcp-config', JSON.stringify({ mcpServers: { kinomend: mcpServer() } }), '--strict-mcp-config',
+    '--allowedTools', 'mcp__kinomend__*', '--permission-prompts', 'none',
     '--append-system-prompt', o.system,
     ...(o.sessionId ? ['--resume', o.sessionId] : []), ...(o.model ? ['--model', o.model] : []),
   ]
@@ -196,7 +201,7 @@ async function acpTurn(name: string, bin: string, args: string[], o: TurnOptions
   }
 
   const mcp = mcpServer()
-  const mcpServers = [{ name: 'take-one', command: mcp.command, args: mcp.args, env: Object.entries(mcp.env).map(([k, v]) => ({ name: k, value: v })) }]
+  const mcpServers = [{ name: 'kinomend', command: mcp.command, args: mcp.args, env: Object.entries(mcp.env).map(([k, v]) => ({ name: k, value: v })) }]
   try {
     const init = await Promise.race([call<{ agentCapabilities?: { loadSession?: boolean } }>('initialize', { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false } }), exited])
     let fresh = true

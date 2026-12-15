@@ -22,10 +22,10 @@ export const blenderInstalling = () => state.installing
 /** The install now running (its latest progress line), or how the last one ended. */
 export const blenderInstallState = () => ({ installing: state.installing, line: state.installLine, error: state.installError })
 
-/** Take One can install Blender here: with Homebrew on a Mac, from blender.org on Windows and Linux. */
+/** Kinomend can install Blender here: with Homebrew on a Mac, from blender.org on Windows and Linux. */
 const canInstall = () => OS_NAME === 'mac' ? !!which('brew') : !!blenderBuild()
 
-/** Where Blender stands on this computer, and whether Take One can install it for you. */
+/** Where Blender stands on this computer, and whether Kinomend can install it for you. */
 export async function blenderSetup(fresh = false): Promise<BlenderSetup> {
   if (fresh) forgetBlenderStatus()
   const [s, box] = await Promise.all([blenderStatus(), findSandbox(fresh)])
@@ -46,7 +46,7 @@ export function progressLine(chunk: string): string | null {
 }
 
 /**
- * Installs Blender in the background (or updates the copy Take One installed): the newest release from blender.org on
+ * Installs Blender in the background (or updates the copy Kinomend installed): the newest release from blender.org on
  * Windows and Linux. The status shows it running, then the result. Resolves true once it installed, false if it didn't.
  */
 export function installBlenderDownload(): Promise<boolean> {
@@ -115,7 +115,7 @@ export function testScript(out: string): string {
     'scn.render.resolution_x = scn.render.resolution_y = 64',
     `scn.render.filepath = ${JSON.stringify(out)}`,
     'bpy.ops.render.render(write_still=True)',
-    "print('TAKEONE_RENDER_OK')",
+    "print('KINOMEND_RENDER_OK')",
   ].join('\n')
 }
 
@@ -129,10 +129,10 @@ export async function testBlender(): Promise<BlenderSetup['test']> {
   const started = Date.now()
   let dir: string | null = null
   try {
-    dir = await fs.mkdtemp(path.join(os.tmpdir(), 'takeone-blender-'))
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kinomend-blender-'))
     const out = path.join(dir, 'test.png')
     const { stdout } = await run(s.info.path, ['-b', '--factory-startup', '--python-expr', testScript(out)], { timeout: 120_000, maxBuffer: 8 << 20 })
-    const ok = stdout.includes('TAKEONE_RENDER_OK') && existsSync(out)
+    const ok = stdout.includes('KINOMEND_RENDER_OK') && existsSync(out)
     if (!ok) console.error('[setup] Blender test render made no picture', stdout.slice(-2000))
     state.test = { ok, version: s.info.version, ms: Date.now() - started, error: ok ? null : 'Blender started but didn’t make a picture.' }
   } catch (e) {

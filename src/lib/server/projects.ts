@@ -636,7 +636,7 @@ function patchOf(r: Record<string, unknown>): PiecePatch {
   return set
 }
 
-/** The edit that shows one take (or the original) in a redone clip. */
+/** The edit that shows a single take (or the original) in a redone clip. */
 export async function takeOp(stack: Stack, clipId: string, take: string): Promise<Op> {
   if (take === 'original') return { type: 'take', clipId, take, source: stack.source, in: stack.from, out: stack.to, label: 'the original' }
   const t = stack.takes.find(x => x.id === take)

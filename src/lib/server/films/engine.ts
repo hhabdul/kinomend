@@ -53,7 +53,7 @@ gates.scene ??= new Gate(2)
 gates.blender ??= new Gate(1)
 
 class BudgetError extends Error {}
-/** A step charged per run while Take One is set to plans only: retrying can't help, so the film pauses and says why. */
+/** A step charged per run while Kinomend is set to plans only: retrying can't help, so the film pauses and says why. */
 const pauseFor = (e: unknown) => e instanceof PlanOnlyError ? new BudgetError(`Paused: ${e.message}`) : e
 
 /** Film ids are `f` plus base-36 (newId('f')); anything else could point a folder path elsewhere. */
@@ -587,7 +587,7 @@ async function finish(f: Film, signal: AbortSignal) {
   const info = await probe(file)
   const url = `/api/media/film-${f.id}/film.mp4`
   const job: Job = {
-    id: `film-${f.id}`, batchId: `film:${f.id}`, endpoint: 'take-one/long-video', modelTitle: 'Long video', mode: 'video',
+    id: `film-${f.id}`, batchId: `film:${f.id}`, endpoint: 'kinomend/long-video', modelTitle: 'Long video', mode: 'video',
     prompt: f.title, input: { idea: f.brief.idea, minutes: f.brief.minutes, style: f.brief.style }, status: 'done', source: 'film',
     createdAt: f.createdAt, finishedAt: Date.now(), estCost: f.spent,
     outputs: [{ kind: 'video', url, contentType: 'video/mp4', width: info.width, height: info.height, fileName: `${slugify(f.title)}.mp4` }],

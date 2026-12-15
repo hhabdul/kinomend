@@ -123,7 +123,7 @@ function Setup() {
             </button>
             {status.installing && status.installLine && <p className="faint small blender-line">{status.installLine}</p>}
             {!status.installing && <a className="button quiet wide" href={DOWNLOAD} target="_blank" rel="noreferrer">Download it from blender.org instead</a>}
-            <p className="faint small">Free and open source, about 400 MB. You can keep using Take One while it installs.</p>
+            <p className="faint small">Free and open source, about 400 MB. You can keep using Kinomend while it installs.</p>
           </>
         )}
 

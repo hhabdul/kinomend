@@ -69,7 +69,7 @@ export function ModelsView() {
                 <div key={p.id} className="lineup-row">
                   <span className="who"><strong>{p.name}</strong><span>{p.maker}{p.group ? `, ${p.group.toLowerCase()}` : ''}</span>{p.badge && <span className={badgeClass(p.badge)}>{p.badge}</span>}</span>
                   <span><QualityBar elo={p.elo} /></span>
-                  <span className="price num" title={m?.pricing.note}>{m ? priceText(m.pricing) : catalog ? 'Not listed' : '…'}</span>
+                  <span className="price num" title={m?.pricing.note}>{m ? priceText(m.pricing, true, p.badge === 'In your plan') : catalog ? 'Not listed' : '…'}</span>
                   <span className="use"><Link className="button secondary" href={`/${p.mode}?model=${encodeURIComponent(p.id)}`}>Use</Link></span>
                 </div>
               )
