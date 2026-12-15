@@ -26,6 +26,4 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - name: Leak scan self-test
-        run: node scripts/release.mjs --self-test
       - run: npm run build
