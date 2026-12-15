@@ -1,0 +1,40 @@
+name: Something isn't working
+description: Tell us what went wrong so we can fix it.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: |
+        1. Open the Video studio
+        2. Pick a model and press Make
+        3. …
+  - type: input
+    id: version
+    attributes:
+      label: Take One version
+      description: Settings, then About.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Computer
+      options: [macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or log
+      description: Paste any error you saw. Remove keys, names and anything private first.
+      render: text

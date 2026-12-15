@@ -1,0 +1,228 @@
+{
+ "contact": 21,
+ "heroes": [
+  0,
+  21
+ ],
+ "shot": {
+  "hitstop": 5,
+  "bagKick": 7,
+  "strikeFrom": 16,
+  "pushOff": [
+   16,
+   19
+  ],
+  "whooshFrom": 17,
+  "exhaleAt": 34
+ },
+ "exposure": [
+  [
+   0,
+   0,
+   6
+  ],
+  [
+   7,
+   7,
+   8
+  ],
+  [
+   9,
+   9,
+   10
+  ],
+  [
+   11,
+   11,
+   12
+  ],
+  [
+   14,
+   13,
+   17
+  ],
+  [
+   18,
+   18,
+   18
+  ],
+  [
+   19,
+   19,
+   19
+  ],
+  [
+   20,
+   20,
+   20
+  ],
+  [
+   21,
+   21,
+   21
+  ],
+  [
+   22,
+   22,
+   23
+  ],
+  [
+   24,
+   24,
+   25
+  ],
+  [
+   26,
+   26,
+   27
+  ],
+  [
+   28,
+   28,
+   29
+  ],
+  [
+   30,
+   30,
+   31
+  ],
+  [
+   32,
+   32,
+   33
+  ],
+  [
+   34,
+   34,
+   36
+  ],
+  [
+   37,
+   37,
+   39
+  ],
+  [
+   0,
+   40,
+   47
+  ]
+ ],
+ "drawings": [
+  {
+   "frame": 0,
+   "hero": 0,
+   "pose": "GUARD in a LOW athletic boxing stance before a right cross: feet wide apart, both knees clearly bent, weight balanced, both fists up at chin height in front of the face, elbows in, chin tucked, eyes on the target. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 7,
+   "hero": 0,
+   "pose": "beginning to LOAD a right cross: knees starting to bend, weight easing back onto the rear (right) leg, shoulders starting to turn away from the target, both fists up in guard at the chin. The RIGHT fist stays tight at the chin (no wind-up of the arm): the load is in the bent knees, the sunk hips and the coiled shoulders. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 9,
+   "hero": 0,
+   "pose": "LOADING a right cross: hips sinking on bending knees, torso turning away from the target, left fist guarding in front of the face. The RIGHT fist stays tight at the chin (no wind-up of the arm): the load is in the bent knees, the sunk hips and the coiled shoulders. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 11,
+   "hero": 0,
+   "pose": "DEEP LOAD before a right cross: crouched LOW on deeply bent knees, hips pushed back, torso coiled away from the target so his back turns partly toward the viewer, left fist guarding the face, eyes locked on the target. The RIGHT fist stays tight at the chin (no wind-up of the arm): the load is in the bent knees, the sunk hips and the coiled shoulders. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 14,
+   "hero": 0,
+   "pose": "the DEEPEST ANTICIPATION of a right cross (held): LOWEST crouch, knees deeply bent, hips pushed back behind the heels, torso fully coiled away from the target, back turned partly toward the viewer, weight sunk onto the rear leg, coiled like a spring, eyes fierce. The RIGHT fist stays tight at the chin (no wind-up of the arm): the load is in the bent knees, the sunk hips and the coiled shoulders. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 18,
+   "hero": 21,
+   "pose": "LAUNCH of a right cross, HIPS LEAD: the rear foot drives into the floor and the rear heel lifts, the hips have already turned toward the target while the shoulders still lag behind; the RIGHT fist is just leaving the chin with the elbow bent about 90 degrees, travelling level at shoulder height; left fist at the chin on the far side. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 19,
+   "hero": 21,
+   "pose": "ACCELERATION of a right cross: hips square to the target, shoulders whipping round after them; the RIGHT arm two-thirds extended, fist driving forward in a straight level line at shoulder height, elbow behind it; rear heel high; left fist at the chin on the far side. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 20,
+   "hero": 21,
+   "pose": "the single SMEAR FRAME of the right cross at full speed: body exactly as the mannequin; the RIGHT arm drawn as a classic sakuga smear, stretched along its path with two or three overlapping ghost fists and sharp speed lines trailing behind, the leading fist nearly at full extension. Left fist at the chin on the far side. Hair and loose clothing trail the motion. The punching RIGHT arm is LEVEL: shoulder, elbow and fist on one horizontal line at shoulder height, parallel to the floor, never angled upward.",
+   "smear": true
+  },
+  {
+   "frame": 21,
+   "hero": 21,
+   "pose": "IMPACT of a right cross: the RIGHT arm fully straight, fist landing at full extension; hips and shoulders turned square into the punch, torso leaning forward over the bent front (left) knee, rear (right) leg straight with the heel high; left fist at the chin on the far side; fierce face, teeth bared. Hair and loose clothing trail the motion. The punching RIGHT arm is LEVEL: shoulder, elbow and fist on one horizontal line at shoulder height, parallel to the floor, never angled upward."
+  },
+  {
+   "frame": 22,
+   "hero": 21,
+   "pose": "COMPRESSION just after impact: like the approved key but the RIGHT fist driven a little deeper, right shoulder pushed further forward, every muscle tense, eyes narrowed, teeth bared. Left fist at the chin on the far side. Hair and loose clothing trail the motion. The punching RIGHT arm is LEVEL: shoulder, elbow and fist on one horizontal line at shoulder height, parallel to the floor, never angled upward. Head and chest forward over the bent front (left) knee; rear (right) leg straight, driving."
+  },
+  {
+   "frame": 24,
+   "hero": 21,
+   "pose": "OVERSHOOT of the right cross: right arm at full extension, right shoulder at its furthest forward, torso leaning over the front knee, the strain just releasing. Left fist at the chin on the far side. Hair and loose clothing trail the motion. The punching RIGHT arm is LEVEL: shoulder, elbow and fist on one horizontal line at shoulder height, parallel to the floor, never angled upward. Head and chest forward over the bent front (left) knee; rear (right) leg straight, driving."
+  },
+  {
+   "frame": 26,
+   "hero": 21,
+   "pose": "RECOIL after a right cross: the right elbow starts to bend as the right fist snaps back toward the face, shoulders turning back. Left fist at the chin on the far side. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 28,
+   "hero": 21,
+   "pose": "RETURN after a right cross: right fist halfway back, at chest height close to the body, hips settling back over the feet. Left fist at the chin. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 30,
+   "hero": 0,
+   "pose": "RETURN to guard: right fist near the chin, both fists rising back into guard, weight centring between the feet. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 32,
+   "hero": 0,
+   "pose": "almost back in GUARD: both fists by the face, body rising, weight centred. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 34,
+   "hero": 0,
+   "pose": "GUARD with a slight upward overshoot: fists up by the face, chest lifted, a sharp exhale. Hair and loose clothing trail the motion."
+  },
+  {
+   "frame": 37,
+   "hero": 0,
+   "pose": "GUARD, calm: exhaling, shoulders relaxing, fists by the face. Hair and loose clothing trail the motion."
+  }
+ ],
+ "feet": [
+  [
+   0,
+   15,
+   "Both shoes FLAT on the floor, whole sole touching the ground, toes pointing right."
+  ],
+  [
+   16,
+   17,
+   "Front (left) shoe FLAT on the floor. Rear (right) heel just starting to lift; the rear shoe pushes off on the ball of the foot."
+  ],
+  [
+   18,
+   26,
+   "Front (left) shoe FLAT on the floor. Rear (right) heel raised high; the rear shoe stands on its toe, toe tip on the floor line."
+  ],
+  [
+   27,
+   29,
+   "Front (left) shoe FLAT on the floor. Rear (right) heel coming back down, only slightly raised."
+  ],
+  [
+   30,
+   47,
+   "Both shoes FLAT on the floor, whole sole touching the ground, toes pointing right."
+  ]
+ ],
+ "prop": {
+  "prompt": "A single heavy leather punching bag, side view, hanging perfectly straight down on a LONG steel chain: the chain runs straight up and exits the TOP EDGE of the image; the bag body occupies the lower 55% of the image. Worn tan canvas-leather bag with dark brown leather bands at top and bottom, a stitched patch and a crossed tape repair, scuffs. Warm light from the LEFT. Isolated object, fully transparent background, no ground, no shadow, no text."
+ }
+}

@@ -1,0 +1,49 @@
+/* Action shots (on the Long video page): the brief, live progress by step, the drawings and the finished tall video.
+   Built on the long-video tokens and classes; only what differs lives here. */
+
+.long-mode { margin-bottom: 1.1rem; }
+
+.action-field { display: grid; gap: .35rem; }
+.action-field > span { font-size: var(--t-foot); font-weight: 600; color: var(--text-2); }
+.action-field textarea { width: 100%; resize: vertical; padding: .75rem .9rem; border: 0; border-radius: var(--r-control); background: var(--fill); color: var(--text); font: inherit; font-size: var(--t-body); line-height: 1.45; }
+.action-field textarea:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.action-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+
+.action-guides button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+/* Three choices don't fit one row on the smallest phones: the combined one gets the top row, the other two share the
+   second, instead of one button wrapping on its own. */
+@media (max-width: 374px) {
+  .action-drawer { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .action-drawer button:first-child { grid-column: 1 / -1; }
+}
+
+.action-steps { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 0; padding: 0; list-style: none; font-size: var(--t-foot); color: var(--text-3); }
+.action-steps li { display: inline-flex; align-items: center; gap: .4rem; }
+.action-steps li[data-state="done"] { color: var(--text-2); }
+.action-steps li[data-state="done"] svg { width: 14px; height: 14px; color: var(--ok); }
+.action-steps li[data-state="now"] { color: var(--text); font-weight: 600; }
+.action-step-dot { width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; }
+.action-steps li[data-state="now"] .action-step-dot { background: var(--accent); box-shadow: none; animation: long-pulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .action-steps li[data-state="now"] .action-step-dot { animation: none; } }
+
+/* A tall shot: sized by height so it never runs past the screen, centred on a dark band. */
+.long-player.action-player { aspect-ratio: 9 / 16; width: auto; height: min(72dvh, 720px); max-width: 100%; margin: 0 auto; }
+.action-status.done .long-done { background: #000; }
+.action-status.done .long-done-bar { background: var(--card); }
+.action-status .long-done-bar > div:first-child { flex-wrap: wrap; min-width: 0; }
+.action-stale { margin: .2rem 0 0; color: var(--warn); font-size: var(--t-foot); }
+.action-look-note { margin: 0 clamp(1rem, 2.5vw, 1.5rem) 1rem; color: var(--warn); font-size: var(--t-foot); }
+
+.action-cels { margin-top: 2rem; }
+.action-cels h2 { margin-bottom: .7rem; }
+.action-cels ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: .9rem .7rem; margin: 0; padding: 0; list-style: none; }
+.action-cels figure { display: grid; gap: .35rem; margin: 0; }
+.action-cel { display: grid; place-items: center; aspect-ratio: 1; border-radius: var(--r-media); background: var(--fill); overflow: hidden; }
+.action-cel img { width: 100%; height: 100%; object-fit: contain; }
+.action-cels figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .5rem; color: var(--text-2); }
+.action-flag { color: var(--warn); font-weight: 600; }
+
+@media (max-width: 720px) {
+  .action-slots { grid-template-columns: minmax(0, 1fr); }
+  .long-player.action-player { height: min(70dvh, 640px); }
+}

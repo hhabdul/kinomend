@@ -1,0 +1,113 @@
+/* Take One design tokens.
+   Light by default with a real dark theme (html[data-theme="dark"]). Apple's neutral scale,
+   system type with tight display tracking, frosted chrome, pill buttons. Colour is rare:
+   the link blue, one signal-orange accent (the record light), and status colours. */
+
+:root {
+  /* Surfaces */
+  --bg: #ffffff;
+  --bg-alt: #f5f5f7;
+  --card: #ffffff;
+  --card-raised: #ffffff;
+  --fill: #f2f2f4;
+  --fill-2: #e8e8ed;
+  --media-bg: #ececf0;
+
+  /* Text */
+  --text: #1d1d1f;
+  --text-2: #6e6e73;
+  --text-3: #68686d;          /* 4.5:1 or better on every light fill */
+  --hairline: #d2d2d7;
+  --hairline-soft: #e8e8ed;
+
+  /* Colour, sparingly */
+  --link: #0066cc;
+  --link-wash: #0066cc14;
+  --accent: #ff6a00;          /* signal orange: brand mark, record light, live state */
+  --accent-wash: #ff6a0014;
+  --accent-text: #b84d00;     /* the accent as text or a small icon: 4.5:1 on light fills */
+  --danger: #d70015;
+  --ok: #1a9f5b;
+  --warn: #b25e00;
+
+  /* Buttons */
+  --primary-bg: #1d1d1f;
+  --primary-fg: #ffffff;
+  --primary-hover: #000000;
+
+  /* Glass */
+  --glass: #ffffffb8;
+  --glass-strong: #ffffffe6;
+  --glass-edge: #0000000f;
+  --glass-blur: saturate(180%) blur(20px);
+
+  /* Depth */
+  --shadow-1: 0 1px 2px #0000000a, 0 4px 14px #0000000d;
+  --shadow-2: 0 2px 8px #0000000f, 0 24px 60px -18px #00000033;
+
+  /* Type */
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --t-hero: clamp(2.8rem, 1.6rem + 4.2vw, 5.6rem);
+  --t-section: clamp(1.8rem, 1.3rem + 1.6vw, 2.8rem);
+  --t-large: 2.125rem;
+  --t-title: 1.3125rem;
+  --t-body: 1.0625rem;
+  --t-callout: .9375rem;
+  --t-foot: .8125rem;
+  --t-caption: .75rem;
+  --track-display: -.028em;
+  --track-title: -.015em;
+
+  /* Shape */
+  --r-card: 20px;
+  --r-media: 14px;
+  --r-glass: 22px;
+  --r-control: 12px;
+  --r-chip: 10px;
+  --r-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(.25, .8, .25, 1);
+  --ease-spring: cubic-bezier(.34, 1.35, .64, 1);
+  --t-fast: 150ms;
+  --t-med: 260ms;
+  --t-slow: 560ms;
+
+  --nav-h: 52px;
+  --status-h: 30px;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --bg-alt: #0f0f10;
+  --card: #1c1c1e;
+  --card-raised: #242426;
+  --fill: #1c1c1e;
+  --fill-2: #2c2c2e;
+  --media-bg: #161618;
+  --text: #f5f5f7;
+  --text-2: #a1a1a6;
+  --text-3: #98989d;          /* 4.8:1 or better on every dark fill */
+  --hairline: #38383a;
+  --hairline-soft: #242426;
+  --link: #2997ff;
+  --link-wash: #2997ff1f;
+  --accent: #ff7a1a;
+  --accent-wash: #ff7a1a1f;
+  --accent-text: #ff8a33;
+  --danger: #ff453a;
+  --ok: #32d74b;
+  --warn: #ffb340;
+  --primary-bg: #f5f5f7;
+  --primary-fg: #1d1d1f;
+  --primary-hover: #ffffff;
+  --glass: #161617b8;
+  --glass-strong: #161617eb;
+  --glass-edge: #ffffff14;
+  --shadow-1: 0 1px 2px #0000004d, 0 4px 14px #00000059;
+  --shadow-2: 0 2px 8px #00000066, 0 24px 60px -18px #000000b3;
+  color-scheme: dark;
+}
